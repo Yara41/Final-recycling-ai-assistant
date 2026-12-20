@@ -85,7 +85,7 @@ export default function App() {
         </button>
       </header>
 
-      {page === 'home' && <Home lang={lang} onStart={() => go('agent')} onPlay={() => go('learn')} onStaff={() => go('staff')} />}
+      {page === 'home' && <Home lang={lang} onStart={() => go('agent')} onFaculty={() => go('faculty')} onStaff={() => go('staff')} />}
       {page === 'learn' && <Learn lang={lang} onAsk={() => go('agent')} />}
       {page === 'faculty' && <Faculty lang={lang} />}
       {page === 'staff' && <StaffApp lang={lang} />}

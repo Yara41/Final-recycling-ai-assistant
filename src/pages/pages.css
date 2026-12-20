@@ -4,6 +4,16 @@
 
 .home { position: relative; }
 .home-campus { position: fixed; inset: 0; z-index: 0; }
+/* The real faculty behind the story: scrolling reframes the photo (--fx, --fy, --fz), a slow drift keeps it alive. */
+.home-faculty { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #e9e1d2; --fx: 50%; --fy: 50%; --fz: 1; }
+.home-faculty picture { position: absolute; inset: 0; transform: scale(var(--fz)); transform-origin: var(--fx) var(--fy); transition: transform .6s cubic-bezier(.2, .7, .2, 1), transform-origin .6s cubic-bezier(.2, .7, .2, 1); }
+.home-faculty img { width: 100%; height: 100%; object-fit: cover; object-position: var(--fx) var(--fy); display: block; animation: faculty-drift 24s ease-in-out infinite alternate; }
+@keyframes faculty-drift { from { transform: scale(1.02) translate3d(-0.6%, 0, 0); } to { transform: scale(1.08) translate3d(0.6%, -0.8%, 0); } }
+:root.dark .home-faculty img { filter: brightness(.55) saturate(.85); }
+@media (prefers-reduced-motion: reduce) {
+  .home-faculty img { animation: none; }
+  .home-faculty picture { transition: none; }
+}
 .home-scrim {
   position: fixed; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(0deg, color-mix(in srgb, var(--paper) 96%, transparent) 0%, color-mix(in srgb, var(--paper) 82%, transparent) 34%, color-mix(in srgb, var(--paper) 40%, transparent) 52%, transparent 66%);
@@ -59,8 +69,9 @@ html.snap-home { scroll-snap-type: y mandatory; }
 :root.dark .rail i.on { background: var(--lime); }
 
 .story-tags { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
-.story-tag { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 5px 12px; border-radius: 12px; font: 700 14px var(--body); box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .5); }
-.story-tag.plus { background: var(--lime); color: #10200a; font-size: 18px; direction: ltr; }
+.story-tag { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); white-space: nowrap; padding: 8px 16px; border-radius: 14px; font: 700 15px var(--body); box-shadow: 0 16px 34px -16px rgba(0, 0, 0, .55); transition: opacity .35s ease, visibility .35s; }
+@media (min-width: 900px) { .story-tag { left: 32%; top: 46%; } [dir="ltr"] .story-tag { left: 68%; } }
+.story-tag.plus { background: var(--lime); color: #10200a; font-size: 30px; padding: 10px 22px; direction: ltr; }
 .story-tag.warn { background: var(--amber); color: #2a1a00; }
 
 .snap-card {

@@ -6,10 +6,13 @@ let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
 after(async () => { await browser?.close(); server?.kill(); });
 
-test('home shows the headline over the campus', async () => {
+// The campus scene now lives behind the game and the agent (the home page shows the real faculty).
+const toGame = (page) => page.getByRole('navigation').getByRole('button', { name: 'Sorting game' }).click();
+
+test('home shows the headline over the faculty', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'ar' });
-  assert.match(await page.getByRole('heading', { level: 1 }).textContent(), /جامعتك/);
-  await page.locator('.campus').first().waitFor();
+  assert.match(await page.getByRole('heading', { level: 1 }).textContent(), /كليتك/);
+  await page.locator('.home-faculty').first().waitFor();
   await context.close();
 });
 
@@ -18,7 +21,7 @@ test('language toggle switches direction to ltr and back', async () => {
   assert.equal(await page.locator('.site').getAttribute('dir'), 'rtl');
   await page.getByRole('button', { name: 'English' }).click();
   assert.equal(await page.locator('.site').getAttribute('dir'), 'ltr');
-  assert.match(await page.getByRole('heading', { level: 1 }).textContent(), /campus/i);
+  assert.match(await page.getByRole('heading', { level: 1 }).textContent(), /faculty/i);
   await page.getByRole('button', { name: 'العربية' }).click();
   assert.equal(await page.locator('.site').getAttribute('dir'), 'rtl');
   await context.close();
@@ -35,12 +38,14 @@ test('navigation reaches the agent and learn pages', async () => {
 
 test('the live scene mounts when forced', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'en', query: '?3d=1' });
+  await toGame(page);
   await page.locator('.campus[data-renderer="3d"] .scene-wrap[data-ready="true"] canvas').first().waitFor({ timeout: 60000 });
   await context.close();
 });
 
 test('losing the WebGL context shows the still image', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'en', query: '?3d=1' });
+  await toGame(page);
   const canvas = page.locator('.campus .scene-wrap[data-ready="true"] canvas').first();
   await canvas.waitFor({ timeout: 60000 });
   await canvas.evaluate((c) => c.dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
@@ -51,6 +56,7 @@ test('losing the WebGL context shows the still image', async () => {
 
 test('reduced motion shows the still image instead of the live scene', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'en', reducedMotion: 'reduce' });
+  await toGame(page);
   await page.locator('.campus[data-renderer="still"] img.campus-still').first().waitFor();
   assert.equal(await page.locator('.campus canvas').count(), 0);
   await context.close();
@@ -58,6 +64,7 @@ test('reduced motion shows the still image instead of the live scene', async () 
 
 test('the still follows the scene time chosen with the clock button', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'en' });
+  await toGame(page);
   const clock = page.getByRole('button', { name: /scene time/i });
   for (let i = 0; i < 5 && (await page.locator('html').getAttribute('data-phase')) !== 'night'; i++) await clock.click();
   assert.equal(await page.locator('html').getAttribute('data-phase'), 'night');
@@ -68,6 +75,7 @@ test('the still follows the scene time chosen with the clock button', async () =
 
 test('a failed snapshot shows the offline chip and still draws a campus', async () => {
   const { page, context } = await openApp(browser, { snapshotError: true }, { lang: 'en' });
+  await toGame(page);
   await page.getByText('Offline').waitFor();
   await page.locator('.campus img.campus-still').first().waitFor();
   await context.close();

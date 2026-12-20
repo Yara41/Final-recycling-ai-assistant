@@ -12,53 +12,71 @@ async function toScreen(page, n) {
   await page.waitForFunction((n) => document.querySelector('.home')?.dataset.screen === String(n), n);
 }
 
-test('home has five screens with the approved headline', async () => {
+test('home has five screens over the real faculty', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'ar' });
   assert.match(await page.getByRole('heading', { level: 1 }).textContent(), /تتنفّس/);
   assert.equal(await page.locator('section[data-screen]').count(), 5);
+  assert.match(await page.locator('.home-faculty img').getAttribute('src'), /\/faculty\/front-(wide|phone)\.webp$/);
+  assert.equal(await page.locator('.home-faculty img').getAttribute('alt'), 'واجهة كلية الأعمال في جامعة الزيتونة الأردنية');
+  await context.close();
+});
+
+test('reduced motion keeps the faculty photo still', async () => {
+  const { page, context } = await openApp(browser, {}, { lang: 'ar', reducedMotion: 'reduce' });
+  assert.equal(await page.locator('.home-faculty img').evaluate((el) => getComputedStyle(el).animationName), 'none');
+  await context.close();
+  const moving = await openApp(browser, {}, { lang: 'ar', reducedMotion: 'no-preference' });
+  assert.notEqual(await moving.page.locator('.home-faculty img').evaluate((el) => getComputedStyle(el).animationName), 'none');
+  await moving.context.close();
+});
+
+test('three.js is not loaded on the home page', async () => {
+  const { page, context } = await openApp(browser, {}, { lang: 'ar', reducedMotion: 'no-preference', query: '?3d=1' });
+  const scripts = [];
+  page.on('request', (r) => { if (r.resourceType() === 'script') scripts.push(r.url()); });
+  await toScreen(page, 2);
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('canvas').count(), 0);
+  assert.ok(!scripts.some((u) => /Scene-/.test(u)), scripts.join(' '));
   await context.close();
 });
 
 test('nothing covers the hero headline', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'ar', ...live });
-  await page.locator('.scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(300);
   assert.equal(await page.locator('.snap-card').evaluate((el) => getComputedStyle(el).visibility), 'hidden');
   await context.close();
 });
 
 test('screen 2 shows the photo being recognised', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'ar', ...live });
-  await page.locator('.scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
   await toScreen(page, 1);
   await page.locator('.snap-card').waitFor({ state: 'visible' });
   await page.getByText('عبوة بلاستيكية ← الحاوية الزرقاء').waitFor();
   await context.close();
 });
 
-test('screen 3 drops the bottle in the bin and shows +10', async () => {
+test('screen 3 shows the full points', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'en', ...live });
-  await page.locator('.scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
   await toScreen(page, 2);
   await page.locator('.story-tag.plus').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.story-tag.plus').textContent(), '+10');
   await context.close();
 });
 
-test('screen 4 shows the report tag on the full bin', async () => {
+test('screen 4 shows the pickup request was sent', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'ar', ...live });
-  await page.locator('.scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
   await toScreen(page, 3);
   await page.locator('.story-tag.warn').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.story-tag.warn').textContent(), 'تم إرسال البلاغ ✓');
+  assert.equal(await page.locator('.story-tag.warn').textContent(), 'تم إرسال طلب الاستلام ✓');
   await context.close();
 });
 
-test('the last screen opens the agent and the game', async () => {
+test('the last screen opens the faculty page and the agent', async () => {
   const { page, context } = await openApp(browser, { profile: null }, { lang: 'en' });
   await toScreen(page, 4);
-  await page.getByRole('button', { name: 'Play the sorting game' }).click();
-  await page.locator('.learn').waitFor();
+  await page.getByRole('button', { name: 'Enter the faculty' }).click();
+  await page.locator('.faculty').waitFor();
   await page.getByRole('navigation').getByRole('button', { name: 'Home' }).click();
   await toScreen(page, 4);
   await page.getByRole('button', { name: 'Talk to the agent' }).click();
