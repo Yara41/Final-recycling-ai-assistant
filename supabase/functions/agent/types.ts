@@ -1,6 +1,8 @@
 import type { FunctionDeclaration } from "../_shared/gemini.ts";
 
 export type Role = "student" | "faculty" | "staff" | "facilities" | "admin";
+/** Company accounts use only the company portal, never the agent. */
+export type AnyRole = Role | "provider";
 export const MEMBER_ROLES: Role[] = ["student", "faculty", "staff"];
 export const ALL_ROLES: Role[] = [...MEMBER_ROLES, "facilities", "admin"];
 
@@ -17,6 +19,8 @@ export type University = {
   sorting_rules: string;
   points_per_item: number;
   default_language?: "ar" | "en";
+  /** Pilot universities: full points need a station scan, a photo alone earns half. */
+  station_scans_enabled?: boolean;
 };
 
 export type ToolContext = {
@@ -27,6 +31,8 @@ export type ToolContext = {
   university: University;
   conversationId: string | null;
   image?: { data: string; mimeType: string };
+  /** The sorting station whose QR code the user scanned before opening the agent. */
+  station?: { id: string; name: string };
 };
 
 export type ActionCard = {

@@ -239,3 +239,26 @@ Deno.test("a reused photo surfaces as duplicate_photo", async () => {
   assert.deepEqual([r.ok, r.error], [false, "duplicate_photo"]);
   globalThis.fetch = realFetch;
 });
+
+Deno.test("log_recycling uses the station from context", async () => {
+  setEnv();
+  mockFetch(() => ok({ event_id: "e1", correct_bin: true, points: 10, verification: "station", est_kg: 0.03, est_co2e_kg: 0.03, correct_bins: ["plastic"] }));
+  const r = await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" },
+    ctx({ image: IMG, station: { id: LOC, name: "Entrance" } }));
+  assert.equal(r.ok, true);
+  assert.equal(calls[0].body.p_location, LOC);
+  assert.equal(r.card!.location_id, LOC);
+  assert.match(r.card!.detail!, /موثّق عند المحطة/);
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("photo without a station scan explains half points where stations are used", async () => {
+  setEnv();
+  mockFetch(() => ok({ event_id: "e1", correct_bin: true, points: 5, verification: "photo", est_kg: 0.03, est_co2e_kg: 0.03, correct_bins: ["plastic"] }));
+  const pilot = { ...UNI, station_scans_enabled: true };
+  const r = await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" }, ctx({ image: IMG, university: pilot }));
+  assert.match(r.card!.detail!, /امسح رمز المحطة/);
+  const en = await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" }, ctx({ image: IMG, university: pilot, lang: "en" }));
+  assert.match(en.card!.detail!, /scan the station/i);
+  globalThis.fetch = realFetch;
+});

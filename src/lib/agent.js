@@ -3,7 +3,7 @@ import { ApiError } from './errors.js';
 import { getSupabase, SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase.js';
 
 export async function sendAgentMessage(
-  { message, image = null, conversationId = null, lang = 'ar' },
+  { message, image = null, conversationId = null, lang = 'ar', stationId = null },
   { client = getSupabase(), fetchImpl = fetch, url = SUPABASE_URL, anonKey = SUPABASE_ANON_KEY, timeoutMs = 90000 } = {},
 ) {
   const { data } = await client.auth.getSession();
@@ -11,6 +11,7 @@ export async function sendAgentMessage(
   if (!token) throw new ApiError('Not signed in', 401, 'unauthorized');
 
   const body = { message, conversationId, lang };
+  if (stationId) body.stationId = stationId;
   if (image) {
     body.image = image.data;
     body.mimeType = image.mimeType;

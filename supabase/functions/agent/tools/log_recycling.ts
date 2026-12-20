@@ -4,7 +4,7 @@ import { CATEGORIES } from "../types.ts";
 import { binLabel, fail, guarded, isUuid, str, t } from "./util.ts";
 
 type Logged = {
-  event_id: string; correct_bin: boolean; points: number; verification: "photo" | "self_reported"; capped?: boolean;
+  event_id: string; correct_bin: boolean; points: number; verification: "station" | "photo" | "self_reported"; capped?: boolean;
   est_kg: number; est_co2e_kg: number; correct_bins: string[];
 };
 
@@ -39,7 +39,7 @@ export const logRecycling: Tool = {
       const category = String(args.category ?? "");
       const bin = String(args.bin ?? "");
       const quantity = args.quantity === undefined ? 1 : Number(args.quantity);
-      const location = args.location_id ?? null;
+      const location = args.location_id ?? ctx.station?.id ?? null;
       if (!item) return fail("missing_item");
       if (!(CATEGORIES as readonly string[]).includes(category)) return fail("invalid_category");
       if (!ctx.university.bins.some((b) => b.id === bin)) return fail("invalid_bin");
@@ -65,10 +65,14 @@ export const logRecycling: Tool = {
           title: t(ctx, `سجّلت ${quantity} × ${item}`, `Logged ${quantity} × ${item}`),
           detail: !r.correct_bin
             ? t(ctx, `الحاوية الصحيحة: ${right}`, `Right bin: ${right}`)
-            : r.verification !== "photo"
+            : r.verification === "self_reported"
             ? t(ctx, `سجّلتها دون نقاط لأنها غير موثّقة بصورة. التقط صورة للغرض في المرة القادمة لتحصل على النقاط 📸`, `Recorded as self-reported, no points. Send a photo of the item next time to earn points 📸`)
             : r.capped
             ? t(ctx, `فرز صحيح ✔ وصلت للحد اليومي للنقاط`, `Correctly sorted ✔ daily points limit reached`)
+            : r.verification === "station"
+            ? t(ctx, `فرز صحيح ✔ موثّق عند المحطة • وفّرت تقريباً ${Number(r.est_co2e_kg).toFixed(2)} كغ CO₂e (تقديري)`, `Correctly sorted ✔ verified at the station • about ${Number(r.est_co2e_kg).toFixed(2)} kg CO₂e saved (estimate)`)
+            : ctx.university.station_scans_enabled
+            ? t(ctx, `فرز صحيح ✔ نصف النقاط: امسح رمز المحطة عند الحاوية في المرة القادمة لتحصل على النقاط كاملة`, `Correctly sorted ✔ half points: scan the station's QR code at the bin next time for full points`)
             : t(ctx, `فرز صحيح ✔ موثّق بصورة • وفّرت تقريباً ${Number(r.est_co2e_kg).toFixed(2)} كغ CO₂e (تقديري)`, `Correctly sorted ✔ photo-verified • about ${Number(r.est_co2e_kg).toFixed(2)} kg CO₂e saved (estimate)`),
           points: r.points,
           bin,
