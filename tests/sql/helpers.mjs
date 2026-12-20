@@ -19,7 +19,8 @@ export const STATIONS = 'supabase/migrations/20261221120000_stations.sql';
 export const PROVIDER_ROLE = 'supabase/migrations/20261221120100_provider_role.sql';
 export const STAFF = 'supabase/migrations/20261221120200_staff_accounts.sql';
 export const PICKUPS = 'supabase/migrations/20261221120300_pickups.sql';
-export const PILOT = [STATIONS, PROVIDER_ROLE, STAFF, PICKUPS];
+export const GAME = 'supabase/migrations/20261221120400_game_campaigns.sql';
+export const PILOT = [STATIONS, PROVIDER_ROLE, STAFF, PICKUPS, GAME];
 export const SEED = 'supabase/seed/demo_university.sql';
 export const DEMO_UNI = '00000000-0000-4000-8000-000000000001';
 
