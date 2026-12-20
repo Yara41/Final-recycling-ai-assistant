@@ -55,12 +55,13 @@ begin
   );
 end $$;
 
--- Stations of the caller's own university, without QR tokens.
+-- Stations of the caller's own university (or of a public demo university), without QR tokens.
 create function public.stations_public(p_university uuid)
 returns table (id uuid, name text, floor text, status text, tour_url text, photo text, materials text[])
 language plpgsql stable security definer set search_path = public, extensions as $$
 begin
-  if p_university is distinct from public.my_university() then
+  if p_university is distinct from public.my_university()
+     and not exists (select 1 from public.universities u where u.id = p_university and u.public_demo) then
     raise exception 'insufficient_privilege' using errcode = '42501';
   end if;
   return query
@@ -68,6 +69,19 @@ begin
       from public.locations l
      where l.university_id = p_university and l.kind = 'bin_station'
      order by l.name;
+end $$;
+
+-- QR tokens, for officials printing the QR sheet of their university's stations.
+create function public.station_qr_tokens(p_university uuid)
+returns table (id uuid, name text, floor text, status text, qr_token text)
+language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if p_university is distinct from public.my_university() or public.my_role() not in ('admin', 'facilities') then
+    raise exception 'insufficient_privilege' using errcode = '42501';
+  end if;
+  return query
+    select l.id, l.name, l.floor, l.status, l.qr_token from public.locations l
+     where l.university_id = p_university and l.kind = 'bin_station' order by l.name;
 end $$;
 
 drop function if exists public.log_recycling_event(uuid, text, text, text, int, uuid, public.event_source, text);
@@ -155,8 +169,8 @@ revoke execute on function public.log_recycling_event(uuid, text, text, text, in
 grant execute on function public.log_recycling_event(uuid, text, text, text, int, uuid, public.event_source, text)
   to service_role;
 
-revoke execute on function public.record_station_scan(text), public.stations_public(uuid) from public, anon;
-grant execute on function public.record_station_scan(text), public.stations_public(uuid) to authenticated, service_role;
+revoke execute on function public.record_station_scan(text), public.stations_public(uuid), public.station_qr_tokens(uuid) from public, anon;
+grant execute on function public.record_station_scan(text), public.stations_public(uuid), public.station_qr_tokens(uuid) to authenticated, service_role;
 
 -- Station-verified items count as verified in "My impact".
 create or replace view public.my_impact with (security_invoker = true) as

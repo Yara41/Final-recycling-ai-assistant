@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, asUser, asService, member, addUniversity, one, rows, DEMO_UNI } from './helpers.mjs';
+import { freshDb, asUser, asService, member, addUser, addUniversity, one, rows } from './helpers.mjs';
 
 const A = '20000000-0000-4000-8000-00000000000a';
 const B = '20000000-0000-4000-8000-00000000000b';
@@ -95,10 +95,31 @@ test('member cannot read others station_scans', async () => {
 test('stations_public lists only my university stations, without the QR token', async () => {
   const db = await freshDb();
   await pilot(db);
-  await addUniversity(db);
+  const other = await addUniversity(db);
   await member(db, A, { uni: PILOT });
   const list = await asUser(db, A, (tx) => rows(tx, 'select * from stations_public($1)', [PILOT]));
   assert.deepEqual(list.map((s) => s.name).sort(), ['Cafeteria', 'Entrance']);
   assert.ok(!('qr_token' in list[0]));
-  await assert.rejects(asUser(db, A, (tx) => tx.query('select * from stations_public($1)', [DEMO_UNI])), /insufficient_privilege/);
+  await assert.rejects(asUser(db, A, (tx) => tx.query('select * from stations_public($1)', [other.id])), /insufficient_privilege/);
+});
+
+test('stations of the public demo university are visible to anyone signed in, without tokens', async () => {
+  const db = await freshDb();
+  await pilot(db);
+  await db.query('update universities set public_demo = true where id = $1', [PILOT]);
+  await member(db, B); // member of the old demo university
+  const list = await asUser(db, B, (tx) => rows(tx, 'select * from stations_public($1)', [PILOT]));
+  assert.equal(list.length, 2);
+});
+
+test('only officials of the university get the QR tokens', async () => {
+  const db = await freshDb();
+  await pilot(db);
+  await member(db, A, { uni: PILOT });
+  await assert.rejects(asUser(db, A, (tx) => tx.query('select * from station_qr_tokens($1)', [PILOT])), /insufficient_privilege/);
+  const ADM = '20000000-0000-4000-8000-0000000000ad';
+  await addUser(db, ADM);
+  await db.query("insert into profiles (user_id, university_id, role) values ($1, $2, 'facilities')", [ADM, PILOT]);
+  const t = await asUser(db, ADM, (tx) => rows(tx, 'select name, qr_token from station_qr_tokens($1) order by name', [PILOT]));
+  assert.deepEqual(t.map((r) => r.qr_token), ['tok-proposed', 'tok-active']);
 });

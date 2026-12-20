@@ -29,7 +29,7 @@ export async function getProfile(client = getSupabase()) {
 }
 
 export async function listUniversities(client = getSupabase()) {
-  const { data, error } = await client.from('universities').select('id,name,country').order('name');
+  const { data, error } = await client.from('universities').select('id,name,country,faculties').order('name');
   if (error) fail(error);
   return data ?? [];
 }

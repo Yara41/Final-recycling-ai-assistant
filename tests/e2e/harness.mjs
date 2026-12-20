@@ -60,6 +60,14 @@ export const SNAPSHOT = {
   open_reports: [{ location_id: 'l1', issue: 'contaminated', contamination_pct: 45 }],
 };
 
+// The Faculty of Business stations of the ZUJ demo tenant, as stations_public returns them.
+export const ZUJ_DEMO = '00000000-0000-4000-8000-0000000000d1';
+export const STATIONS = [
+  { id: '00000000-0000-4000-8000-0000000d0101', name: 'المدخل الرئيسي', floor: 'الطابق الأرضي', status: 'active', tour_url: null, photo: null, materials: ['paper', 'plastic', 'metal'] },
+  { id: '00000000-0000-4000-8000-0000000d0102', name: 'الكافتيريا', floor: 'الطابق الأرضي', status: 'active', tour_url: 'https://my.matterport.com/show/?m=AbQNVxxUzHQ&ss=7&sr=-1.2,.4', photo: null, materials: ['paper', 'plastic', 'metal'] },
+  { id: '00000000-0000-4000-8000-0000000d0103', name: 'مختبرات الحاسوب', floor: 'الطابق الأول', status: 'proposed', tour_url: null, photo: null, materials: ['paper', 'plastic', 'metal'] },
+];
+
 export async function openApp(browser, backend, { speech = true, lang = 'en', reducedMotion = 'reduce', query = '', viewport, snap = false, device } = {}) {
   const context = await browser.newContext({ ...(device ?? {}), reducedMotion, ...(viewport ? { viewport } : {}) });
   const page = await context.newPage();
@@ -86,6 +94,14 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
       if (fn === 'create_profile') { state.profile = profile(body.p_role); return json(route, state.profile); }
       if (fn === 'faculty_leaderboard') return json(route, backend.board ?? []);
       if (fn === 'university_stats') return json(route, backend.stats ?? { totals: {} });
+      if (fn === 'stations_public') return json(route, backend.stations ?? STATIONS);
+      if (fn === 'station_qr_tokens') return json(route, (backend.stations ?? STATIONS).map((x, i) => ({ ...x, qr_token: `tok-${i}` })));
+      if (fn === 'station_accumulation') return json(route, backend.accumulation ?? [{ location_id: STATIONS[0].id, material: 'paper', est_kg: 12.5 }]);
+      if (fn === 'record_station_scan') {
+        if (!state.profile) return json(route, { message: 'no_profile' }, 400);
+        const st = (backend.stations ?? STATIONS)[0];
+        return json(route, { location_id: st.id, name: st.name, floor: st.floor, status: st.status, university_id: UNI.id });
+      }
       if (fn === 'campus_snapshot') {
         if (backend.snapshotError) return json(route, { message: 'boom' }, 500);
         return json(route, backend.snapshot ?? SNAPSHOT);
@@ -107,6 +123,8 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
     const [status, payload] = backend.agent ? backend.agent(body, state) : [200, { reply: 'ok', actions: [], conversationId: 'c1' }];
     return json(route, payload, status);
   });
+  // The real Matterport tour is not loaded in tests.
+  await page.route('**://my.matterport.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>tour</body></html>' }));
   await page.goto(BASE + query);
   return { page, state, context };
 }

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { copy } from '../../pages/copy.js';
 import { strings } from '../../agent/strings.js';
 import { TEXT } from '../../campus/text.js';
+import { FACULTY_TEXT } from '../../pages/facultyText.js';
+import { ZUJ_FACULTIES } from '../../pages/faculties.js';
 
 // Every Arabic string the site shows must be Modern Standard Arabic (the site is a competition entry).
 const DIALECT = ['وين', 'شو', 'هلق', 'هلأ', 'بدك', 'بدي', 'مليانة', 'مليان', 'كتير', 'هيك', 'لسا', 'منيح', 'هالحاوية', 'لحد', 'رميت'];
@@ -36,7 +38,7 @@ test('the guard catches dialect', () => {
 });
 
 test('no dialect in any Arabic copy', () => {
-  const all = [...strs(copy('ar')), ...strs(strings('ar')), ...strs(TEXT.ar)];
+  const all = [...strs(copy('ar')), ...strs(strings('ar')), ...strs(TEXT.ar), ...strs(FACULTY_TEXT.ar), ...ZUJ_FACULTIES.map((f) => f.ar)];
   assert.ok(all.length > 50, 'copy was collected');
   const bad = all.map((t) => [t, problems(t)]).filter(([, p]) => p.length);
   assert.deepEqual(bad, []);

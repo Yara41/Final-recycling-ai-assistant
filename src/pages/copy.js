@@ -2,7 +2,8 @@
 // Arabic copy must stay formal (no dialect): src/lib/__tests__/copy.test.js enforces it.
 const COPY = {
   ar: {
-    nav: { home: 'الرئيسية', agent: 'الوكيل', learn: 'لعبة الفرز' },
+    nav: { home: 'الرئيسية', faculty: 'الكلية', agent: 'الوكيل', learn: 'لعبة الفرز' },
+    navShort: { learn: 'اللعبة' },
     langSwitch: 'English',
     home: {
       // title: [before, accent, after]
@@ -29,7 +30,8 @@ const COPY = {
     },
   },
   en: {
-    nav: { home: 'Home', agent: 'Agent', learn: 'Sorting game' },
+    nav: { home: 'Home', faculty: 'Faculty', agent: 'Agent', learn: 'Sorting game' },
+    navShort: { learn: 'Game' },
     langSwitch: 'العربية',
     home: {
       screens: [

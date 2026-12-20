@@ -2,13 +2,15 @@ import React, { useEffect, useState } from 'react';
 import AgentPage from './agent/AgentPage.jsx';
 import Home from './pages/Home.jsx';
 import Learn from './pages/Learn.jsx';
+import Faculty from './pages/Faculty.jsx';
+import { rememberScan, scanTokenFrom } from './lib/stations.js';
 import ClockButton from './campus/ClockButton.jsx';
 import Campus from './campus/Campus.jsx';
 import { DEMO_UNI } from './pages/Home.jsx';
 import { copy } from './pages/copy.js';
 import './app-shell.css';
 
-const PAGES = ['home', 'agent', 'learn'];
+const PAGES = ['home', 'faculty', 'agent', 'learn'];
 
 function readLang() {
   try {
@@ -21,9 +23,24 @@ function readLang() {
 // Site shell: header (logo, navigation, language) and the current page.
 const STILL_VIEW = (() => { try { return new URLSearchParams(window.location.search).has('still'); } catch { return false; } })();
 
+// A QR link (?s=<token>) is remembered, removed from the address, and opens the agent.
+function takeQrFromAddress() {
+  try {
+    const token = scanTokenFrom(window.location.search);
+    if (!token) return false;
+    rememberScan(token);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('s');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const [lang, setLang] = useState(readLang);
-  const [page, setPage] = useState('home');
+  const [page, setPage] = useState(() => (takeQrFromAddress() ? 'agent' : 'home'));
   const [agentPrompt] = useState('');
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const c = copy(lang);
@@ -52,8 +69,8 @@ export default function App() {
         </button>
         <nav aria-label={lang === 'en' ? 'Main' : 'التنقل'}>
           {PAGES.map((p) => (
-            <button key={p} type="button" className={`${page === p ? 'active' : ''} nav-${p}`} aria-current={page === p ? 'page' : undefined} onClick={() => go(p)}>
-              {c.nav[p]}
+            <button key={p} type="button" className={`${page === p ? 'active' : ''} nav-${p}`} aria-current={page === p ? 'page' : undefined} aria-label={c.navShort?.[p] ? c.nav[p] : undefined} onClick={() => go(p)}>
+              {c.navShort?.[p] ? <><span className="long">{c.nav[p]}</span><span className="short" aria-hidden="true">{c.navShort[p]}</span></> : c.nav[p]}
             </button>
           ))}
         </nav>
@@ -65,6 +82,7 @@ export default function App() {
 
       {page === 'home' && <Home lang={lang} onStart={() => go('agent')} onPlay={() => go('learn')} />}
       {page === 'learn' && <Learn lang={lang} onAsk={() => go('agent')} />}
+      {page === 'faculty' && <Faculty lang={lang} />}
       {page === 'agent' && (
         <main className="agent-main">
           <AgentPage lang={lang} dir={dir} prompt={agentPrompt} />

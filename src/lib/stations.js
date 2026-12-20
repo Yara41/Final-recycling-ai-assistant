@@ -20,6 +20,10 @@ export async function listStations(universityId, client = getSupabase()) {
   return check(await client.rpc('stations_public', { p_university: universityId })) ?? [];
 }
 
+export async function stationQrTokens(universityId, client = getSupabase()) {
+  return check(await client.rpc('station_qr_tokens', { p_university: universityId })) ?? [];
+}
+
 export async function recordScan(token, client = getSupabase()) {
   return check(await client.rpc('record_station_scan', { p_token: token }));
 }

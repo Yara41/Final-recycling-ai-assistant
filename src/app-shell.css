@@ -29,21 +29,23 @@
   background: linear-gradient(180deg, color-mix(in srgb, var(--paper) 78%, transparent) 0%, color-mix(in srgb, var(--paper) 40%, transparent) 65%, transparent 100%); }
 :root.dark .page-home .topbar { background: linear-gradient(180deg, rgba(5, 10, 25, .7) 0%, rgba(5, 10, 25, .3) 65%, transparent 100%); }
 .page-home .topbar nav, .page-home .lang, .page-home .clock-btn { background: color-mix(in srgb, var(--card) 72%, transparent); backdrop-filter: blur(10px); }
-.lang .short { display: none; }
+.lang .short, .topbar nav .short { display: none; }
 .topbar nav button { white-space: nowrap; }
 @media (max-width: 520px) {
   .topbar { gap: 6px; }
   .topbar nav .nav-home { display: none; }
   .lang { padding: 7px 10px; }
-  .lang .long { display: none; }
-  .lang .short { display: inline; }
+  .lang .long, .topbar nav .long { display: none; }
+  .lang .short, .topbar nav .short { display: inline; }
   .logo-eco { font-size: 22px; }
   .logo-rest { font-size: 17px; }
 }
 @media (max-width: 400px) {
   .topbar { padding-inline: 12px; }
   .topbar nav { padding: 3px; gap: 2px; }
-  .topbar nav button { padding: 6px 8px; font-size: 12.5px; }
+  .topbar nav button { padding: 6px 7px; font-size: 12.5px; }
   .clock-btn { padding: 6px 8px; }
+  .logo-eco { font-size: 20px; }
+  .logo-rest { font-size: 15px; }
 }
 :root.dark .topbar nav button.active { background: var(--lime); color: #10200a; }
