@@ -16,7 +16,9 @@ export const RESOLVE_LOC = 'supabase/migrations/20261102130000_resolve_returns_l
 export const SNAPSHOT_BINS = 'supabase/migrations/20261103120000_snapshot_bins.sql';
 export const STATIONS = 'supabase/migrations/20261221120000_stations.sql';
 // Migrations added for the Al-Zaytoonah pilot, applied in order after the earlier ones.
-export const PILOT = [STATIONS];
+export const PROVIDER_ROLE = 'supabase/migrations/20261221120100_provider_role.sql';
+export const STAFF = 'supabase/migrations/20261221120200_staff_accounts.sql';
+export const PILOT = [STATIONS, PROVIDER_ROLE, STAFF];
 export const SEED = 'supabase/seed/demo_university.sql';
 export const DEMO_UNI = '00000000-0000-4000-8000-000000000001';
 
@@ -85,6 +87,19 @@ export async function one(tx, sql, params = []) {
 }
 
 export const LOC_ENG = '00000000-0000-4000-8000-000000000101';
+
+// A signed-up (non-anonymous) user with an email address, as Supabase Auth creates after an email code.
+export async function staffUser(db, id, email, { anonymous = false } = {}) {
+  await db.query('insert into auth.users (id, aud, role, email, is_anonymous) values ($1, $2, $3, $4, $5)',
+    [id, 'authenticated', 'authenticated', email, anonymous]);
+  return id;
+}
+
+// Makes a user an admin of a university directly (test setup only).
+export async function makeAdmin(db, id, uni) {
+  await db.query("insert into profiles (user_id, university_id, role) values ($1, $2, 'admin')", [id, uni]);
+  return id;
+}
 
 // Creates a second university with one location, for cross-tenant tests.
 export async function addUniversity(db, id = '00000000-0000-4000-8000-000000000002') {
