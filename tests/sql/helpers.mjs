@@ -14,6 +14,9 @@ export const VERIFIED = 'supabase/migrations/20261101120000_verified_points.sql'
 export const SNAPSHOT = 'supabase/migrations/20261102120000_campus_snapshot.sql';
 export const RESOLVE_LOC = 'supabase/migrations/20261102130000_resolve_returns_location.sql';
 export const SNAPSHOT_BINS = 'supabase/migrations/20261103120000_snapshot_bins.sql';
+export const STATIONS = 'supabase/migrations/20261221120000_stations.sql';
+// Migrations added for the Al-Zaytoonah pilot, applied in order after the earlier ones.
+export const PILOT = [STATIONS];
 export const SEED = 'supabase/seed/demo_university.sql';
 export const DEMO_UNI = '00000000-0000-4000-8000-000000000001';
 
@@ -51,6 +54,7 @@ export async function freshDb({ seed = true } = {}) {
   await db.exec(await read(SNAPSHOT));
   await db.exec(await read(RESOLVE_LOC));
   await db.exec(await read(SNAPSHOT_BINS));
+  for (const m of PILOT) await db.exec(await read(m));
   if (seed) await db.exec(await read(SEED));
   return db;
 }
