@@ -18,7 +18,7 @@ try {
   for (const [name, device] of Object.entries(PHONES)) {
     const opts = { lang: 'ar', query: '?3d=1&sky=day', snap: true, reducedMotion: 'no-preference', device };
     const { page, context } = await openApp(browser, { profile: profile(), agent, impact: { points: 120 } }, opts);
-    await page.locator('.scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
+    await page.locator('.home-faculty img').waitFor({ timeout: 60000 });
     for (let s = 0; s < 5; s++) {
       await page.evaluate((s) => window.scrollTo(0, s * innerHeight), s);
       await page.waitForTimeout(1200);

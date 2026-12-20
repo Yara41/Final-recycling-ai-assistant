@@ -22,6 +22,12 @@ for any university.
 - **Website** (`src/pages`, `src/agent`): a five-screen landing story over the demo campus, the agent chat
   as a sheet over the campus (photo and voice input, action cards), My impact with "Your week", facilities
   reports, the campus dashboard, and an eight-round sorting game in front of the plaza bins.
+- **Al-Zaytoonah pilot (Faculty of Business):** the home page shows the real faculty; a Faculty page embeds its official
+  Matterport tour next to the sorting stations; QR codes at the stations give full points (a photo alone earns half);
+  officials and the contracted waste company sign in with an email code and email-bound invites; an hourly operations agent
+  (`supabase/functions/operations`) requests pickups, reminds and escalates, and reports the company's performance; a weekly
+  awareness agent (`supabase/functions/insights/campaign.ts`) runs and measures a campaign; the sorting game has a daily
+  challenge, practice with mistakes first, a level test and re-test, and a faculty ranking. Setup: section 14 of the guide.
 - **Language:** all Arabic copy is Modern Standard Arabic, checked by `src/lib/__tests__/copy.test.js`;
   the agent always replies in Modern Standard Arabic.
 
