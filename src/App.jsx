@@ -3,6 +3,7 @@ import AgentPage from './agent/AgentPage.jsx';
 import Home from './pages/Home.jsx';
 import Learn from './pages/Learn.jsx';
 import Faculty from './pages/Faculty.jsx';
+import StaffApp from './staff/StaffApp.jsx';
 import { rememberScan, scanTokenFrom } from './lib/stations.js';
 import ClockButton from './campus/ClockButton.jsx';
 import Campus from './campus/Campus.jsx';
@@ -40,7 +41,11 @@ function takeQrFromAddress() {
 
 export default function App() {
   const [lang, setLang] = useState(readLang);
-  const [page, setPage] = useState(() => (takeQrFromAddress() ? 'agent' : 'home'));
+  const [page, setPage] = useState(() => {
+    if (takeQrFromAddress()) return 'agent';
+    try { if (new URLSearchParams(window.location.search).has('staff')) return 'staff'; } catch { /* no address */ }
+    return 'home';
+  });
   const [agentPrompt] = useState('');
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const c = copy(lang);
@@ -80,9 +85,10 @@ export default function App() {
         </button>
       </header>
 
-      {page === 'home' && <Home lang={lang} onStart={() => go('agent')} onPlay={() => go('learn')} />}
+      {page === 'home' && <Home lang={lang} onStart={() => go('agent')} onPlay={() => go('learn')} onStaff={() => go('staff')} />}
       {page === 'learn' && <Learn lang={lang} onAsk={() => go('agent')} />}
       {page === 'faculty' && <Faculty lang={lang} />}
+      {page === 'staff' && <StaffApp lang={lang} />}
       {page === 'agent' && (
         <main className="agent-main">
           <AgentPage lang={lang} dir={dir} prompt={agentPrompt} />

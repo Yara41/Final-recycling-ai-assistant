@@ -14,7 +14,7 @@ const near = (p, n) => clamp01(1 - Math.abs(p - n));
 const progress = () => Math.min(4, Math.max(0, window.scrollY / window.innerHeight));
 
 // The landing page: five screens, each one idea, while the camera moves over the demo campus.
-export default function Home({ lang, onStart, onPlay }) {
+export default function Home({ lang, onStart, onPlay, onStaff }) {
   const c = copy(lang).home;
   const t = text(lang);
   const [screen, setScreen] = React.useState(0);
@@ -112,7 +112,10 @@ export default function Home({ lang, onStart, onPlay }) {
           </div>
         </section>
       ))}
-      <footer className="site-footer">{c.footer}</footer>
+      <footer className="site-footer">
+        {c.footer}
+        {onStaff && <button type="button" className="footer-link" onClick={onStaff}>{c.staffLink}</button>}
+      </footer>
     </main>
   );
 }

@@ -16,6 +16,7 @@ const COPY = {
       ],
       scan: 'عبوة بلاستيكية ← الحاوية الزرقاء',
       footer: 'EcoWasteAI · وكيل ذكي لإعادة التدوير في الجامعات',
+      staffLink: 'دخول فريق الجامعة',
     },
     game: {
       title: 'لعبة الفرز',
@@ -43,6 +44,7 @@ const COPY = {
       ],
       scan: 'Plastic bottle → blue bin',
       footer: 'EcoWasteAI · a smart recycling agent for universities',
+      staffLink: 'University team sign-in',
     },
     game: {
       title: 'Sorting game',
