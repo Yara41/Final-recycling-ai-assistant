@@ -22,6 +22,15 @@ export const PICKUPS = 'supabase/migrations/20261221120300_pickups.sql';
 export const GAME = 'supabase/migrations/20261221120400_game_campaigns.sql';
 export const PILOT = [STATIONS, PROVIDER_ROLE, STAFF, PICKUPS, GAME];
 export const SEED = 'supabase/seed/demo_university.sql';
+export const ZUJ_SEED = 'supabase/seed/zuj.sql';
+export const ZUJ_DEMO_SEED = 'supabase/seed/zuj_demo.sql';
+export const ZUJ = '00000000-0000-4000-8000-0000000000a1';
+export const ZUJ_DEMO = '00000000-0000-4000-8000-0000000000d1';
+
+// Applies one seed file (for tests that need the Al-Zaytoonah tenants).
+export async function runSeed(db, path) {
+  await db.exec(await read(path));
+}
 export const DEMO_UNI = '00000000-0000-4000-8000-000000000001';
 
 const SUPABASE_STUB = `
