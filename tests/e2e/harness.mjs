@@ -132,6 +132,10 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
         const st = (backend.stations ?? STATIONS)[0];
         return json(route, { location_id: st.id, name: st.name, floor: st.floor, status: st.status, university_id: UNI.id });
       }
+      if (fn === 'my_game_progress') return json(route, backend.progress ?? null);
+      if (fn === 'game_ranking') return json(route, backend.ranking ?? []);
+      if (fn === 'current_campaign') return json(route, backend.campaign ?? null);
+      if (fn === 'record_game_answer') return json(route, { counted: true });
       if (fn === 'redeem_staff_invite') {
         if (!backend.invitedProfile) return json(route, { message: 'invalid_invite' }, 400);
         state.profile = backend.invitedProfile;

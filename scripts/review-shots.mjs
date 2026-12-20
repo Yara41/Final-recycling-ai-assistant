@@ -38,6 +38,7 @@ try {
 
       ({ page, context } = await openApp(browser, {}, opts));
       await page.getByRole('navigation').getByRole('button', { name: 'لعبة الفرز' }).click();
+      await page.getByRole('button', { name: 'تدريب' }).click();
       await page.locator('.game .scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
       await page.waitForTimeout(1200);
       await shot(page, `${phase}-${size}-game`);

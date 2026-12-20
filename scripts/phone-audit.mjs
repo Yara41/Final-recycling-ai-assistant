@@ -41,6 +41,7 @@ try {
     await page.waitForTimeout(1000);
     await page.screenshot({ path: join(out, `${name}-agent.png`) });
     await page.getByRole('navigation').getByRole('button', { name: 'لعبة الفرز' }).click();
+    await page.getByRole('button', { name: 'تدريب' }).click();
     await page.locator('.game .scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
     await page.waitForTimeout(1000);
     await page.screenshot({ path: join(out, `${name}-game.png`) });

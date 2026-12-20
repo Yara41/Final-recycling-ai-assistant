@@ -166,3 +166,13 @@ Deno.test("campaign text falls back on model failure and passes the dialect guar
   for (const [a, b] of [[42, 28], [20, 35], [30, 30], [30, null]] as const) assert.ok(isMsa(verdict("paper", a, b)));
   globalThis.fetch = realFetch;
 });
+
+Deno.test("campaign focus items match the game's item bank", async () => {
+  const { ITEMS_BY_CATEGORY } = await import("../insights/campaign.ts");
+  const src = await Deno.readTextFile(new URL("../../../src/pages/game/items.js", import.meta.url));
+  const bank = [...src.matchAll(/item\('([a-z_]+)', '[a-z_]+', '([a-z_]+)'/g)].map((m) => ({ id: m[1], category: m[2] }));
+  assert.ok(bank.length >= 8);
+  for (const it of bank) assert.ok((ITEMS_BY_CATEGORY[it.category] ?? []).includes(it.id), `${it.id} missing under ${it.category}`);
+  const ids = new Set(bank.map((b) => b.id));
+  for (const [cat, list] of Object.entries(ITEMS_BY_CATEGORY)) for (const id of list) assert.ok(ids.has(id), `${cat}: ${id} is not in the bank`);
+});
