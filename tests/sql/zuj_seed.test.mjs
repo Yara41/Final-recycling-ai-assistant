@@ -8,7 +8,7 @@ test('zuj seed loads with 6 proposed stations, its faculties and no provider', a
   await runSeed(db, ZUJ_SEED); // re-runnable
   const u = await one(db, 'select invite_codes_allowed, station_scans_enabled, pilot_faculty, faculties, public_demo from universities where id = $1', [ZUJ]);
   assert.equal(u.invite_codes_allowed, false);
-  assert.equal(u.station_scans_enabled, true);
+  assert.equal(u.station_scans_enabled, false, 'half points only once a station is active');
   assert.equal(u.pilot_faculty, 'business');
   assert.equal(u.faculties.length, 9);
   assert.equal(u.public_demo, false);

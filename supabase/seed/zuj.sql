@@ -20,7 +20,7 @@ insert into public.universities (
   'Plastic: clean bottles only; crisp packets and sweet wrappers are general waste. '
   || 'Paper: clean and dry paper and flattened cardboard; greasy boxes, tissues and paper cups are general waste. '
   || 'Metal: empty drink and food cans. Food scraps are general waste.',
-  10, false, false, true, 'business',
+  10, false, false, false, 'business',
   array['business','science_it','law','arts','nursing','pharmacy','architecture','engineering','applied_medical']
 ) on conflict (id) do nothing;
 

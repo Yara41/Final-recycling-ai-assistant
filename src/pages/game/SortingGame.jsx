@@ -111,7 +111,18 @@ export default function SortingGame({ lang, onAsk }) {
   };
 
   const again = () => start(mode);
+  const levelRound = mode === 'baseline' || mode === 'retest';
   const total = game.items.length;
+
+  // After the level test or the re-test, reload the player's progress, so the test is not offered again.
+  React.useEffect(() => {
+    if (!over || !levelRound || !me.profile) return undefined;
+    let alive = true;
+    const t = setTimeout(() => {
+      getProgress().then((progress) => { if (alive && progress) setMe((m) => ({ ...m, progress })); }).catch(() => {});
+    }, 1500);
+    return () => { alive = false; clearTimeout(t); };
+  }, [over, levelRound, me.profile]);
   const pct = total ? Math.round((100 * game.right) / total) : 0;
 
   // Drag the card onto a bin.
@@ -206,7 +217,7 @@ export default function SortingGame({ lang, onAsk }) {
             ? <p className="game-compare">{c.compare(digits(Number(me.progress.baseline_pct), lang), digits(pct, lang))}</p>
             : <p>{c.endText}</p>}
           <div className="game-end-row">
-            <button type="button" className="btn btn-primary" onClick={again}>{c.again}</button>
+            {!levelRound && <button type="button" className="btn btn-primary" onClick={again}>{c.again}</button>}
             <button type="button" className="btn btn-ghost" onClick={() => setMode(null)}>{c.changeMode}</button>
             <button type="button" className="btn btn-ghost" onClick={onAsk}>{c.ask}</button>
           </div>

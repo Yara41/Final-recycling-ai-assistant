@@ -11,6 +11,8 @@ const OPEN = ['requested', 'acknowledged'];
 const MATERIALS = ['paper', 'plastic', 'metal'];
 const when = (iso, lang) => (iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'ar-JO', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 const day = (d) => d.toISOString().slice(0, 10);
+// The agent's latest note to officials about a request (escalation or missed pickup), if any.
+const latestNote = (r) => [...(r.pickup_notes ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
 
 function Requests({ t, lang }) {
   const [rows, setRows] = React.useState(null);
@@ -18,7 +20,7 @@ function Requests({ t, lang }) {
   const [material, setMaterial] = React.useState('paper');
   const [msg, setMsg] = React.useState('');
   const [busy, setBusy] = React.useState(false);
-  const load = React.useCallback(() => listPickups().then(setRows).catch(() => setRows([])), []);
+  const load = React.useCallback(() => listPickups(undefined, { notes: true }).then(setRows).catch(() => setRows([])), []);
   React.useEffect(() => { load(); }, [load]);
   const now = Date.now();
   const sorted = [...(rows ?? [])].sort((a, b) => (OPEN.includes(b.status) - OPEN.includes(a.status)) || (b.requested_at > a.requested_at ? 1 : -1));
@@ -48,6 +50,7 @@ function Requests({ t, lang }) {
             </header>
             <p className="ops-meta">{t.reason[r.reason]} · {t.requestedAt}: {when(r.requested_at, lang)}</p>
             {r.message_ar && <p>{r.message_ar}</p>}
+            {latestNote(r) && <p className="ops-note" data-note={latestNote(r).kind}>{latestNote(r).message_ar}</p>}
             <p className="ops-meta">
               {r.status === 'collected' ? t.collectedKg(Number(r.weight_kg)) : t.estimate(Number(r.est_kg).toFixed(1))}
               {OPEN.includes(r.status) && ` · ${t.ackDue}: ${when(r.ack_due_at, lang)} · ${t.collectDue}: ${when(r.collect_due_at, lang)}`}

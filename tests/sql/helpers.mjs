@@ -20,7 +20,8 @@ export const PROVIDER_ROLE = 'supabase/migrations/20261221120100_provider_role.s
 export const STAFF = 'supabase/migrations/20261221120200_staff_accounts.sql';
 export const PICKUPS = 'supabase/migrations/20261221120300_pickups.sql';
 export const GAME = 'supabase/migrations/20261221120400_game_campaigns.sql';
-export const PILOT = [STATIONS, PROVIDER_ROLE, STAFF, PICKUPS, GAME, 'supabase/migrations/20261221120600_amman_date_search_path.sql'];
+export const PILOT = [STATIONS, PROVIDER_ROLE, STAFF, PICKUPS, GAME, 'supabase/migrations/20261221120600_amman_date_search_path.sql',
+  'supabase/migrations/20261221120700_review_fixes.sql'];
 export const SEED = 'supabase/seed/demo_university.sql';
 export const ZUJ_SEED = 'supabase/seed/zuj.sql';
 export const ZUJ_DEMO_SEED = 'supabase/seed/zuj_demo.sql';
@@ -100,9 +101,9 @@ export async function one(tx, sql, params = []) {
 export const LOC_ENG = '00000000-0000-4000-8000-000000000101';
 
 // A signed-up (non-anonymous) user with an email address, as Supabase Auth creates after an email code.
-export async function staffUser(db, id, email, { anonymous = false } = {}) {
-  await db.query('insert into auth.users (id, aud, role, email, is_anonymous) values ($1, $2, $3, $4, $5)',
-    [id, 'authenticated', 'authenticated', email, anonymous]);
+export async function staffUser(db, id, email, { anonymous = false, confirmed = true } = {}) {
+  await db.query('insert into auth.users (id, aud, role, email, is_anonymous, email_confirmed_at) values ($1, $2, $3, $4, $5, $6)',
+    [id, 'authenticated', 'authenticated', email, anonymous, confirmed ? new Date().toISOString() : null]);
   return id;
 }
 

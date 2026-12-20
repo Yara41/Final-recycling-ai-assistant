@@ -25,6 +25,7 @@ test('staff signs in with an email code and lands in operations', async () => {
   assert.ok(state.rpc.some(([fn]) => fn === 'redeem_staff_invite'));
   await page.getByText('حاوية الورق ممتلئة عند المدخل الرئيسي.').waitFor();
   await page.getByText('متأخر').first().waitFor();
+  await page.getByText('إلى فريق المرافق: لم تؤكد الشركة طلب الورق رغم التذكير.').waitFor();
   const wa = await page.getByRole('link', { name: /واتساب/ }).first().getAttribute('href');
   assert.match(wa, /^https:\/\/wa\.me\/962791234567\?text=/);
   await page.getByRole('button', { name: 'شغّل الوكيل الآن' }).click();
@@ -56,6 +57,7 @@ test('provider acknowledges and records weight', async () => {
   assert.deepEqual(calls.map(([fn]) => fn), ['provider_acknowledge', 'provider_collect']);
   assert.equal(calls[1][1].p_weight_kg, 35);
   assert.equal(await page.getByRole('button', { name: 'شغّل الوكيل الآن' }).count(), 0, 'the company has no operations controls');
+  assert.equal(await page.getByText(/إلى فريق المرافق/).count(), 0, 'notes to officials are not shown to the company');
   await context.close();
 });
 

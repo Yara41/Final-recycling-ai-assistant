@@ -91,7 +91,18 @@ Deno.test("cron run ticks every active university and stores a message per actio
   const saved = calls.filter((c) => c.url.includes("rpc/set_pickup_message"));
   assert.equal(saved.length, 1);
   assert.equal(saved[0].body.p_request, "r1");
+  assert.equal(saved[0].body.p_kind, "created");
   assert.ok(isMsa(saved[0].body.p_message));
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("escalation and missed notes are saved with their kind (officials only)", async () => {
+  setup();
+  mockFetch(db({ tick: { created: [], reminded: ["r1"], escalated: ["r1"], missed: ["r1"] }, gemini: "fail" }));
+  const res = await handleOperations(cronReq("s3cret"));
+  assert.equal(res.status, 200);
+  const kinds = calls.filter((c) => c.url.includes("rpc/set_pickup_message")).map((c) => c.body.p_kind);
+  assert.deepEqual(kinds, ["reminded", "escalated", "missed"]);
   globalThis.fetch = realFetch;
 });
 

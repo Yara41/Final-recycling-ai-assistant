@@ -9,10 +9,13 @@ function check({ data, error }) {
   return data;
 }
 
-export async function listPickups(client = getSupabase()) {
+const PICKUP_COLUMNS = 'id,material,reason,status,est_kg,station_ids,requested_at,ack_due_at,collect_due_at,ack_at,reminded_at,escalated_at,collected_at,weight_kg,message_ar,note,providers(name,whatsapp)';
+
+// The company's view of its requests; officials also get the agent's notes to them (escalation, missed).
+export async function listPickups(client = getSupabase(), { notes = false } = {}) {
   return check(await client
     .from('pickup_requests')
-    .select('id,material,reason,status,est_kg,station_ids,requested_at,ack_due_at,collect_due_at,ack_at,reminded_at,escalated_at,collected_at,weight_kg,message_ar,note,providers(name,whatsapp)')
+    .select(notes ? `${PICKUP_COLUMNS},pickup_notes(kind,message_ar,created_at)` : PICKUP_COLUMNS)
     .order('requested_at', { ascending: false })
     .limit(100)) ?? [];
 }

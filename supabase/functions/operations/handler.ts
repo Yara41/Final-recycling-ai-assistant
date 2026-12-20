@@ -24,7 +24,7 @@ async function tickUniversity(universityId: string, totals: Record<Kind, number>
         const stations = ids ? await serviceGet<{ id: string; name: string }[]>(`locations?select=id,name&id=in.(${ids})`) : [];
         const names = (req.station_ids ?? []).map((s) => stations.find((x) => x.id === s)?.name).filter(Boolean) as string[];
         const message = await writeMessage(kind, req, req.providers?.name ?? "الشركة", names);
-        await serviceRpc("set_pickup_message", { p_request: id, p_message: message });
+        await serviceRpc("set_pickup_message", { p_request: id, p_message: message, p_kind: kind });
       } catch (err) {
         console.error(`message for ${id} failed:`, err);
       }

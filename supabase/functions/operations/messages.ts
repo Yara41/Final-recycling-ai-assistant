@@ -40,7 +40,7 @@ export function fallbackSummary(r: Report): string {
   const parts = [
     `عدد الطلبات المرسلة: ${r.sent}.`,
     `الطلبات المؤكَّدة: ${r.acknowledged}.`,
-    r.median_ack_hours === null ? "" : `متوسط زمن التأكيد: ${kg(r.median_ack_hours)} ساعة.`,
+    r.median_ack_hours === null ? "" : `الزمن الوسيط للتأكيد: ${kg(r.median_ack_hours)} ساعة.`,
     r.on_time_pct === null ? "" : `نسبة الاستلام في الموعد: ${r.on_time_pct}٪.`,
     `الطلبات الفائتة: ${r.missed}.`,
     `الكميات المجموعة: الورق ${kg(r.kg_by_material.paper)} كغ، البلاستيك ${kg(r.kg_by_material.plastic)} كغ، المعادن ${kg(r.kg_by_material.metal)} كغ.`,

@@ -79,7 +79,7 @@ export function staffProfile(role = 'admin') {
 export function pickups() {
   const h = (n) => new Date(Date.now() - n * 3600_000).toISOString();
   return [
-    { id: 'req-1', material: 'paper', reason: 'full_report', status: 'requested', est_kg: 19.6, station_ids: [STATIONS[0].id], requested_at: h(30), ack_due_at: h(6), collect_due_at: h(-42), ack_at: null, reminded_at: h(5), escalated_at: null, collected_at: null, weight_kg: null, message_ar: 'حاوية الورق ممتلئة عند المدخل الرئيسي.', note: null, providers: { name: 'شركة النظافة (تجريبية)', whatsapp: '962791234567' } },
+    { id: 'req-1', material: 'paper', reason: 'full_report', status: 'requested', est_kg: 19.6, station_ids: [STATIONS[0].id], requested_at: h(30), ack_due_at: h(6), collect_due_at: h(-42), ack_at: null, reminded_at: h(5), escalated_at: null, collected_at: null, weight_kg: null, message_ar: 'حاوية الورق ممتلئة عند المدخل الرئيسي.', note: null, providers: { name: 'شركة النظافة (تجريبية)', whatsapp: '962791234567' }, pickup_notes: [{ kind: 'escalated', message_ar: 'إلى فريق المرافق: لم تؤكد الشركة طلب الورق رغم التذكير.', created_at: h(1) }] },
     { id: 'req-2', material: 'metal', reason: 'threshold', status: 'collected', est_kg: 4.1, station_ids: [], requested_at: h(300), ack_due_at: h(276), collect_due_at: h(228), ack_at: h(290), reminded_at: null, escalated_at: null, collected_at: h(250), weight_kg: 6, message_ar: 'بلغت كمية المعادن الحد.', note: null, providers: { name: 'شركة النظافة (تجريبية)', whatsapp: null } },
   ];
 }
@@ -165,7 +165,11 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
     if (url.includes('/my_impact')) return json(route, [backend.impact ?? { items: 0, est_kg: 0, est_co2e_kg: 0, points: 0, correct_pct: 0, streak_days: 0 }]);
     if (url.includes('/insights')) return json(route, backend.insights ?? []);
     if (url.includes('/bin_reports')) return json(route, backend.reports ?? []);
-    if (url.includes('/pickup_requests')) return json(route, backend.pickups ?? []);
+    if (url.includes('/pickup_requests')) {
+      // Notes to officials are only returned when the query embeds them (as Postgres RLS would also hide them).
+      const withNotes = decodeURIComponent(url).includes('pickup_notes(');
+      return json(route, (backend.pickups ?? []).map(({ pickup_notes: notes, ...r }) => (withNotes ? { ...r, pickup_notes: notes ?? [] } : r)));
+    }
     if (url.includes('/providers')) return json(route, backend.providers ?? []);
     if (url.includes('/campaigns')) return json(route, backend.campaigns ?? []);
     return json(route, []);
