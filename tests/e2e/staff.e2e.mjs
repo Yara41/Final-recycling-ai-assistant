@@ -45,6 +45,18 @@ test('a longer email code (8 digits) is sent whole', async () => {
   await context.close();
 });
 
+test('a code from an earlier email can be used without sending a new one', async () => {
+  const { page, state, context } = await openApp(browser, staffBackend('admin'), { lang: 'ar', query: '?staff' });
+  await page.getByLabel('البريد الإلكتروني').fill('owner@zuj.jo');
+  await page.getByRole('button', { name: 'لدي رمز من رسالة سابقة' }).click();
+  await page.getByLabel('رمز التحقق').fill('123456');
+  await page.getByRole('button', { name: 'تحقّق ودخول' }).click();
+  await page.getByRole('heading', { name: 'إدارة الاستلام والمتابعة' }).waitFor();
+  assert.equal(state.otp, undefined, 'no new email was requested');
+  assert.equal(state.verifyToken, '123456');
+  await context.close();
+});
+
 test('a wrong code shows a clear message', async () => {
   const { page, context } = await openApp(browser, staffBackend('admin', { badCode: true }), { lang: 'ar', query: '?staff' });
   await page.getByLabel('البريد الإلكتروني').fill('owner@zuj.jo');

@@ -2,7 +2,7 @@ import React from 'react';
 import { sendCode, verifyCode } from '../lib/staff.js';
 import { staffText } from './staffText.js';
 
-// Email, then the six-digit code sent to it.
+// Email, then the code sent to it (or one already received, which stays valid for an hour).
 export default function SignIn({ lang, onSignedIn }) {
   const t = staffText(lang);
   const [email, setEmail] = React.useState('');
@@ -29,6 +29,9 @@ export default function SignIn({ lang, onSignedIn }) {
             <input type="email" required autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           <button type="submit" className="btn btn-primary" disabled={busy}>{t.sendCode}</button>
+          {/* A code already received stays valid for an hour: enter it without asking for a new email. */}
+          <button type="button" className="btn btn-ghost" disabled={busy}
+            onClick={(e) => { if (e.currentTarget.form.reportValidity()) { setError(''); setSent(true); } }}>{t.haveCode}</button>
         </form>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); run(async () => { await verifyCode(email, code); onSignedIn(); }); }}>
