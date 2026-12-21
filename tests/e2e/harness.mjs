@@ -104,6 +104,7 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
     if (url.includes('/auth/v1/otp')) { state.otp = route.request().postDataJSON?.()?.email; return json(route, {}); }
     if (url.includes('/auth/v1/verify')) {
       const body = route.request().postDataJSON?.() ?? {};
+      state.verifyToken = body.token;
       if (backend.badCode && body.token !== '123456') return json(route, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }, 403);
       state.authUser = { id: 's1', aud: 'authenticated', role: 'authenticated', email: body.email, is_anonymous: false, app_metadata: { provider: 'email' }, user_metadata: {} };
       state.profile = backend.staffProfile ?? state.profile;

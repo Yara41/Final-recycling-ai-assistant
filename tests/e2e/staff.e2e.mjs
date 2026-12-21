@@ -34,6 +34,17 @@ test('staff signs in with an email code and lands in operations', async () => {
   await context.close();
 });
 
+test('a longer email code (8 digits) is sent whole', async () => {
+  const { page, state, context } = await openApp(browser, staffBackend('admin'), { lang: 'ar', query: '?staff' });
+  await page.getByLabel('البريد الإلكتروني').fill('owner@zuj.jo');
+  await page.getByRole('button', { name: 'أرسل الرمز' }).click();
+  await page.getByLabel('رمز التحقق').fill('90936127');
+  await page.getByRole('button', { name: 'تحقّق ودخول' }).click();
+  await page.getByRole('heading', { name: 'إدارة الاستلام والمتابعة' }).waitFor();
+  assert.equal(state.verifyToken, '90936127');
+  await context.close();
+});
+
 test('a wrong code shows a clear message', async () => {
   const { page, context } = await openApp(browser, staffBackend('admin', { badCode: true }), { lang: 'ar', query: '?staff' });
   await page.getByLabel('البريد الإلكتروني').fill('owner@zuj.jo');

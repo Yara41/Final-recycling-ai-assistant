@@ -35,7 +35,7 @@ export default function SignIn({ lang, onSignedIn }) {
           <p className="staff-sub">{t.codeSent(email.trim().toLowerCase())}</p>
           <label className="staff-field">
             <span>{t.code}</span>
-            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required dir="ltr"
+            <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} required dir="ltr"
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
           </label>
           <button type="submit" className="btn btn-primary" disabled={busy}>{t.verify}</button>
