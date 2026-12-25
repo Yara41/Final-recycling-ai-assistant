@@ -8,7 +8,10 @@ after(async () => { await browser?.close(); server?.kill(); });
 
 const REPORT = { sent: 5, acknowledged: 3, median_ack_hours: 6, on_time_pct: 67, missed: 1, open: 1, escalated: 1, kg_by_material: { paper: 42, plastic: 18, metal: 6 }, sorting_accuracy_pct: 74 };
 
+const useCode = (page) => page.getByRole('button', { name: 'رمز على البريد' }).click();
+
 async function signIn(page, email = 'owner@zuj.jo') {
+  await useCode(page);
   await page.getByLabel('البريد الإلكتروني').fill(email);
   await page.getByRole('button', { name: 'أرسل الرمز' }).click();
   await page.getByLabel('رمز التحقق').fill('123456');
@@ -34,8 +37,24 @@ test('staff signs in with an email code and lands in operations', async () => {
   await context.close();
 });
 
+test('staff signs in with a password, with no email sent', async () => {
+  const { page, state, context } = await openApp(browser, staffBackend('admin'), { lang: 'ar', query: '?staff' });
+  await page.getByLabel('البريد الإلكتروني').fill('Owner@ZUJ.jo ');
+  await page.getByLabel('كلمة المرور').fill('wrong');
+  await page.getByRole('button', { name: 'دخول', exact: true }).click();
+  await page.getByRole('alert').getByText('البريد الإلكتروني أو كلمة المرور غير صحيحة.').waitFor();
+  await page.getByLabel('كلمة المرور').fill('demo-pass-2026');
+  await page.getByRole('button', { name: 'دخول', exact: true }).click();
+  await page.getByRole('heading', { name: 'إدارة الاستلام والمتابعة' }).waitFor();
+  assert.equal(state.passwordEmail, 'owner@zuj.jo');
+  assert.equal(state.otp, undefined, 'no email was requested');
+  assert.ok(state.rpc.some(([fn]) => fn === 'redeem_staff_invite'));
+  await context.close();
+});
+
 test('a longer email code (8 digits) is sent whole', async () => {
   const { page, state, context } = await openApp(browser, staffBackend('admin'), { lang: 'ar', query: '?staff' });
+  await useCode(page);
   await page.getByLabel('البريد الإلكتروني').fill('owner@zuj.jo');
   await page.getByRole('button', { name: 'أرسل الرمز' }).click();
   await page.getByLabel('رمز التحقق').fill('90936127');
@@ -47,6 +66,7 @@ test('a longer email code (8 digits) is sent whole', async () => {
 
 test('a code from an earlier email can be used without sending a new one', async () => {
   const { page, state, context } = await openApp(browser, staffBackend('admin'), { lang: 'ar', query: '?staff' });
+  await useCode(page);
   await page.getByLabel('البريد الإلكتروني').fill('owner@zuj.jo');
   await page.getByRole('button', { name: 'لدي رمز من رسالة سابقة' }).click();
   await page.getByLabel('رمز التحقق').fill('123456');
@@ -59,6 +79,7 @@ test('a code from an earlier email can be used without sending a new one', async
 
 test('a wrong code shows a clear message', async () => {
   const { page, context } = await openApp(browser, staffBackend('admin', { badCode: true }), { lang: 'ar', query: '?staff' });
+  await useCode(page);
   await page.getByLabel('البريد الإلكتروني').fill('owner@zuj.jo');
   await page.getByRole('button', { name: 'أرسل الرمز' }).click();
   await page.getByLabel('رمز التحقق').fill('000000');
@@ -131,8 +152,7 @@ for (const [lang, w] of [['ar', 360], ['ar', 390], ['ar', 1366], ['en', 360]]) {
   test(`no sideways scroll on staff pages at ${w}px (${lang})`, async () => {
     const { page, context } = await openApp(browser, staffBackend('admin'), { lang, query: '?staff', viewport: { width: w, height: 800 } });
     await page.locator('input[type="email"]').fill('owner@zuj.jo');
-    await page.locator('form button[type="submit"]').click();
-    await page.locator('input[autocomplete="one-time-code"]').fill('123456');
+    await page.locator('input[type="password"]').fill('demo-pass-2026');
     await page.locator('form button[type="submit"]').click();
     await page.locator('.ops-request').first().waitFor();
     for (const tab of await page.getByRole('tab').all()) {

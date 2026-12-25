@@ -97,7 +97,7 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
     }
   }, { speech, lang, snap });
 
-  // Auth: an anonymous session by default; an email code (otp + verify) signs a staff member in.
+  // Auth: an anonymous session by default; a password or an email code (otp + verify) signs a staff member in.
   state.authUser = { id: 'u1', aud: 'authenticated', role: 'authenticated', is_anonymous: true, app_metadata: {}, user_metadata: {} };
   await page.route('**/auth/v1/**', (route) => {
     const url = route.request().url();
@@ -106,6 +106,15 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
       const body = route.request().postDataJSON?.() ?? {};
       state.verifyToken = body.token;
       if (backend.badCode && body.token !== '123456') return json(route, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }, 403);
+      state.authUser = { id: 's1', aud: 'authenticated', role: 'authenticated', email: body.email, is_anonymous: false, app_metadata: { provider: 'email' }, user_metadata: {} };
+      state.profile = backend.staffProfile ?? state.profile;
+    }
+    if (url.includes('grant_type=password')) {
+      const body = route.request().postDataJSON?.() ?? {};
+      state.passwordEmail = body.email;
+      if (body.password !== (backend.password ?? 'demo-pass-2026')) {
+        return json(route, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400);
+      }
       state.authUser = { id: 's1', aud: 'authenticated', role: 'authenticated', email: body.email, is_anonymous: false, app_metadata: { provider: 'email' }, user_metadata: {} };
       state.profile = backend.staffProfile ?? state.profile;
     }

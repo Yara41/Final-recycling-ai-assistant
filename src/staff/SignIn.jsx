@@ -1,12 +1,15 @@
 import React from 'react';
-import { sendCode, verifyCode } from '../lib/staff.js';
+import { sendCode, signInWithPassword, verifyCode } from '../lib/staff.js';
 import { staffText } from './staffText.js';
 
-// Email, then the code sent to it (or one already received, which stays valid for an hour).
+// Email and password (the default: no email is sent), or email and the code sent to it
+// (or one already received, which stays valid for an hour).
 export default function SignIn({ lang, onSignedIn }) {
   const t = staffText(lang);
   const [email, setEmail] = React.useState('');
   const [code, setCode] = React.useState('');
+  const [mode, setMode] = React.useState('password');
+  const [password, setPassword] = React.useState('');
   const [sent, setSent] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
@@ -14,7 +17,7 @@ export default function SignIn({ lang, onSignedIn }) {
   const run = async (fn) => {
     setBusy(true); setError('');
     try { await fn(); } catch (e) {
-      setError(e?.code === 'bad_code' ? t.badCode : e?.code === 'rate_limited' ? t.rateLimited : t.genericError);
+      setError(e?.code === 'bad_password' ? t.badPassword : e?.code === 'bad_code' ? t.badCode : e?.code === 'rate_limited' ? t.rateLimited : t.genericError);
     } finally { setBusy(false); }
   };
 
@@ -22,7 +25,27 @@ export default function SignIn({ lang, onSignedIn }) {
     <div className="staff-card staff-signin">
       <h1>{t.signInTitle}</h1>
       <p className="staff-sub">{t.signInSub}</p>
-      {!sent ? (
+      <div className="staff-modes" role="group" aria-label={t.modeLabel}>
+        {['password', 'code'].map((m) => (
+          <button key={m} type="button" className={`btn ${mode === m ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={mode === m}
+            onClick={() => { setMode(m); setError(''); setSent(false); setCode(''); }}>
+            {m === 'password' ? t.modePassword : t.modeCode}
+          </button>
+        ))}
+      </div>
+      {mode === 'password' ? (
+        <form onSubmit={(e) => { e.preventDefault(); run(async () => { await signInWithPassword(email, password); onSignedIn(); }); }}>
+          <label className="staff-field">
+            <span>{t.email}</span>
+            <input type="email" required autoComplete="username" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="staff-field">
+            <span>{t.password}</span>
+            <input type="password" required autoComplete="current-password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{t.signIn}</button>
+        </form>
+      ) : !sent ? (
         <form onSubmit={(e) => { e.preventDefault(); run(async () => { await sendCode(email); setSent(true); }); }}>
           <label className="staff-field">
             <span>{t.email}</span>

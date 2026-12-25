@@ -1,4 +1,4 @@
-// Staff and company accounts: sign-in with an email code, email-bound invites, the team list.
+// Staff and company accounts: sign-in with a password or an email code, email-bound invites, the team list.
 import { ApiError } from './errors.js';
 import { getSupabase } from './supabase.js';
 
@@ -7,7 +7,8 @@ const KNOWN = ['invalid_invite', 'invalid_email', 'invalid_provider', 'insuffici
 function fail(error) {
   const message = String(error?.message || 'Request failed');
   const code = KNOWN.find((k) => message.includes(k))
-    || (/token|otp|expired|invalid/i.test(message) ? 'bad_code' : /rate|too many|seconds/i.test(message) ? 'rate_limited' : 'request_failed');
+    || (/invalid login credentials/i.test(message) || error?.code === 'invalid_credentials' ? 'bad_password'
+      : /token|otp|expired|invalid/i.test(message) ? 'bad_code' : /rate|too many|seconds/i.test(message) ? 'rate_limited' : 'request_failed');
   throw new ApiError(message, error?.status ?? 400, code);
 }
 
@@ -16,6 +17,13 @@ const check = ({ data, error }) => { if (error) fail(error); return data; };
 export async function sendCode(email, client = getSupabase()) {
   const { error } = await client.auth.signInWithOtp({ email: String(email).trim().toLowerCase(), options: { shouldCreateUser: true } });
   if (error) fail(error);
+}
+
+// Email and password: no email is sent, so it works however many times a day the team signs in.
+export async function signInWithPassword(email, password, client = getSupabase()) {
+  const { data, error } = await client.auth.signInWithPassword({ email: String(email).trim().toLowerCase(), password: String(password) });
+  if (error) fail(error);
+  return data.session;
 }
 
 export async function verifyCode(email, code, client = getSupabase()) {

@@ -8,6 +8,8 @@
 .staff-signin form { display: flex; flex-direction: column; gap: 10px; }
 .staff-sub { color: var(--muted); }
 .staff-field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; min-width: 0; }
+.staff-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 4px 12px; }
+.staff-modes .btn { min-width: 0; }
 .staff-field.inline { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
 .staff-field input, .staff-field select { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); min-width: 0; max-width: 100%; }
 .staff-field.inline input { width: 9.5em; }
