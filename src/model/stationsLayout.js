@@ -86,6 +86,13 @@ export function placeStations(stations) {
   });
 }
 
+// The visitor's own university when its stations are placed on the faculty's floors (the real ZUJ tenant),
+// else the demo faculty. Other universities' stations (no floors, other buildings) never go on this model.
+export function pickStations(own, demo) {
+  if (own?.length && own.some((s) => s.floor)) return own;
+  return demo ?? [];
+}
+
 // The question sent to the agent from a station's card.
 export function askAbout(station, lang = 'ar') {
   return lang === 'en'

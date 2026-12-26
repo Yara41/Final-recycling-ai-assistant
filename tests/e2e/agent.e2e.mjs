@@ -199,29 +199,40 @@ async function send(page, text) {
   await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
-test('a logged card flies the item into its bin and shows +10', async () => {
+const model = (page) => page.locator('.agent-faculty .faculty-model canvas').waitFor({ timeout: 60000 });
+
+test('the faculty model is behind the chat, on the plaza station', async () => {
+  const { page, context } = await openAgent({ profile: profile() }, live);
+  await model(page);
+  await page.locator('.agent-faculty .model-label', { hasText: 'الساحة أمام المدخل' }).waitFor();
+  assert.equal(await page.locator('.agent-faculty .model-room').count(), 0, 'no room names behind the chat');
+  await context.close();
+});
+
+test('a logged card shows +10 over the station', async () => {
   const { page, context } = await openAgent({ profile: profile(), agent: reply([{ kind: 'logged', title: 'Logged 1 × Bottle', bin: 'plastic', points: 10 }]) }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
+  await model(page);
   await send(page, 'bottle');
-  await page.locator('.agent-tag.plus').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.agent-tag.plus').textContent(), '+10');
+  await page.locator('.model-badge.plus').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('.model-badge.plus').textContent(), '+10');
+  assert.equal(await page.locator('.model-badge.plus').getAttribute('dir'), 'ltr', '+10 keeps its order in Arabic');
   await context.close();
 });
 
 test('a logged card for an unknown bin still shows +10', async () => {
   const { page, context } = await openAgent({ profile: profile(), agent: reply([{ kind: 'logged', title: 'Logged', bin: 'glass', points: 10 }]) }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
+  await model(page);
   await send(page, 'jar');
-  await page.locator('.agent-tag.plus').waitFor({ state: 'visible' });
+  await page.locator('.model-badge.plus').waitFor({ state: 'attached' });
   await context.close();
 });
 
-test('a report card turns the camera to the full bin and tags it', async () => {
+test('a report card shows a notice over the station', async () => {
   const { page, context } = await openAgent({ profile: profile(), agent: reply([{ kind: 'report', title: 'Report sent to facilities', location_id: 'l1' }]) }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
+  await model(page);
   await send(page, 'the bin is full');
-  await page.locator('.agent-tag.warn').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.agent-tag.warn').textContent(), 'Report sent ✓');
+  await page.locator('.model-badge.warn').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('.model-badge.warn').textContent(), 'Report sent ✓');
   await context.close();
 });
 
@@ -233,33 +244,17 @@ test('the camera button opens the photo picker', async () => {
   await context.close();
 });
 
-test('an open report shows the overflowing bin as soon as the campus loads', async () => {
-  const { page, context } = await openAgent({ profile: profile() }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
-  await page.locator('.campus-agent .scene-wrap[data-report="true"]').waitFor();
-  await context.close();
-});
-
-test('a campus with no open report shows no overflowing bin', async () => {
-  const quiet = { university: { id: 'u', name: 'U', bins: [] }, locations: [], faculties: [], events_7d: [], open_reports: [] };
-  const { page, context } = await openAgent({ profile: profile(), snapshot: quiet }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
-  await page.waitForTimeout(500);
-  assert.equal(await page.locator('.campus-agent .scene-wrap').getAttribute('data-report'), 'false');
-  await context.close();
-});
-
 test('a quick second reply does not leave the report tag stuck', async () => {
   let n = 0;
   const agent = () => (++n === 1
     ? [200, { reply: 'Reported.', conversationId: 'c1', actions: [{ kind: 'report', title: 'Report sent', location_id: 'l1' }] }]
     : [200, { reply: 'Here you go.', conversationId: 'c1', actions: [{ kind: 'knowledge', title: 'Checked the guide' }] }]);
   const { page, context } = await openAgent({ profile: profile(), agent }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
+  await model(page);
   await send(page, 'the bin is full');
-  await page.locator('.agent-tag.warn').waitFor({ state: 'visible' });
+  await page.locator('.model-badge.warn').waitFor({ state: 'attached' });
   await send(page, 'thanks');
   await page.getByText('Here you go.').waitFor();
-  await page.locator('.agent-tag.warn').waitFor({ state: 'hidden', timeout: 12000 });
+  await page.locator('.model-badge.warn').waitFor({ state: 'detached', timeout: 12000 });
   await context.close();
 });

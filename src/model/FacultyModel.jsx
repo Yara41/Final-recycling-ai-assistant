@@ -150,7 +150,9 @@ function Labels({ anchors, labelRefs }) {
   return null;
 }
 
-export default function FacultyModel({ stations, selected, view = 'out', onSelect, onInteract, lang = 'ar', shift = [0, 0] }) {
+// calm: the agent page's background (only the focused station is labelled, no rooms); badge: { key, text, tone }
+// shown over the selected station for a moment (+10 after a logged item, a notice after a report).
+export default function FacultyModel({ stations, selected, view = 'out', onSelect, onInteract, lang = 'ar', shift = [0, 0], calm = false, badge = null }) {
   const plane = React.useMemo(() => new THREE.Plane(new THREE.Vector3(0, -1, 0), CUT.out), []);
   const model = React.useMemo(() => buildFaculty([plane]), [plane]);
   React.useEffect(() => () => disposeFaculty(model), [model]);
@@ -164,18 +166,19 @@ export default function FacultyModel({ stations, selected, view = 'out', onSelec
   });
 
   // Bins are drawn for the outdoor stations and the current floor; labels only for the current view.
-  const shown = React.useMemo(() => stations.filter((s) => viewOfLevel(s.level) === view || s.id === selected), [stations, view, selected]);
-  const rooms = React.useMemo(() => (view === 'out' ? [] : ROOMS[view]), [view]);
+  const shown = React.useMemo(() => stations.filter((s) => (calm ? s.id === selected : viewOfLevel(s.level) === view || s.id === selected)), [stations, view, selected, calm]);
+  const rooms = React.useMemo(() => (view === 'out' || calm ? [] : ROOMS[view]), [view, calm]);
   const stationAnchors = React.useMemo(() => new Map(stations.map((s) => [s.id, { current: new THREE.Vector3() }])), [stations]);
   const anchors = React.useMemo(() => {
     const map = new Map();
     shown.forEach((s) => map.set(`s:${s.id}`, stationAnchors.get(s.id).current));
+    if (selected && stationAnchors.get(selected)) map.set('badge', stationAnchors.get(selected).current);
     rooms.forEach((r) => {
       const [x0, z0, x1, z1] = r.at;
       map.set(`r:${r.id}`, new THREE.Vector3((x0 + x1) / 2, view * H + 1.0, (z0 + z1) / 2));
     });
     return map;
-  }, [shown, rooms, stationAnchors, view]);
+  }, [shown, rooms, stationAnchors, view, selected]);
   const selectedStation = stations.find((s) => s.id === selected) ?? null;
 
   React.useEffect(() => {
@@ -215,6 +218,9 @@ export default function FacultyModel({ stations, selected, view = 'out', onSelec
         {rooms.map((r) => (
           <span key={`r:${r.id}`} className="model-room" ref={label(`r:${r.id}`)} lang={lang}>{r.name[lang === 'en' ? 'en' : 'ar']}</span>
         ))}
+        {badge && selected && (
+          <span key={badge.key} className={`model-badge ${badge.tone ?? ''}`} ref={label('badge')} lang={lang} dir={/^[+\d]/.test(badge.text) ? 'ltr' : undefined}>{badge.text}</span>
+        )}
         {shown.map((s) => (
           <button key={`s:${s.id}`} type="button" tabIndex={-1} lang={lang}
             className={`model-label${s.id === selected ? ' on' : ''}`} ref={label(`s:${s.id}`)} onClick={() => onSelect(s.id)}>

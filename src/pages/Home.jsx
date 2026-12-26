@@ -1,10 +1,10 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { copy } from './copy.js';
-import { ensureSession, getProfile } from '../lib/session.js';
-import { listStations, tourUrl } from '../lib/stations.js';
+import { tourUrl } from '../lib/stations.js';
 import { detectDevice, shouldUse3D } from '../campus/gate.js';
-import { DEMO_FACULTY_UNI, FALLBACK_STATIONS, LEVELS, askAbout, placeStations } from '../model/stationsLayout.js';
+import { LEVELS, askAbout } from '../model/stationsLayout.js';
+import { useFacultyStations } from '../model/useFacultyStations.js';
 import './home3d.css';
 
 export const DEMO_UNI = '00000000-0000-4000-8000-000000000001';
@@ -34,26 +34,6 @@ class ModelBoundary extends React.Component {
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-// The faculty's sorting stations: the visitor's own university when it has stations, else the demo faculty,
-// else the built-in list (so the model always shows the six stations, even offline).
-function useStations() {
-  const [stations, setStations] = React.useState(() => placeStations(FALLBACK_STATIONS));
-  React.useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        await ensureSession();
-        const profile = await getProfile().catch(() => null);
-        let list = profile?.university_id ? await listStations(profile.university_id).catch(() => []) : [];
-        if (!list.length) list = await listStations(DEMO_FACULTY_UNI);
-        if (alive && list.length) setStations(placeStations(list));
-      } catch { /* keep the built-in list */ }
-    })();
-    return () => { alive = false; };
-  }, []);
-  return stations;
-}
-
 function Still({ alt }) {
   return (
     <div className="home3d-still">
@@ -70,7 +50,7 @@ function Still({ alt }) {
 // card links to the AI agent and to the virtual tour.
 export default function Home({ lang, onAsk }) {
   const c = copy(lang).home;
-  const stations = useStations();
+  const stations = useFacultyStations();
   const [live] = React.useState(want3D);
   const [view, setView] = React.useState('out');
   const [selected, setSelected] = React.useState(null);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FALLBACK_STATIONS, ROOMS, askAbout, levelOf, placeStations, BUILDING } from '../../model/stationsLayout.js';
+import { FALLBACK_STATIONS, ROOMS, askAbout, levelOf, pickStations, placeStations, BUILDING } from '../../model/stationsLayout.js';
 
 const inside = ([x, z]) => Math.abs(x) < BUILDING.width / 2 && Math.abs(z) < BUILDING.depth / 2;
 
@@ -41,4 +41,12 @@ test('the question to the agent names the station and its floor, in Modern Stand
   assert.match(q, /الكافتيريا/);
   assert.match(q, /الطابق الأرضي/);
   assert.match(askAbout(FALLBACK_STATIONS[3], 'en'), /^Tell me about/);
+});
+
+test("the model uses the visitor's own stations only when they are placed on the faculty floors", () => {
+  const demo = [{ id: 'd', name: 'الساحة أمام المدخل', floor: 'خارج المبنى' }];
+  assert.equal(pickStations([{ id: 'x', name: 'Engineering bins', floor: null }], demo), demo, 'another university falls back to the faculty demo');
+  const real = [{ id: 'r', name: 'الكافتيريا', floor: 'الطابق الأرضي' }];
+  assert.equal(pickStations(real, demo), real);
+  assert.equal(pickStations([], demo), demo);
 });

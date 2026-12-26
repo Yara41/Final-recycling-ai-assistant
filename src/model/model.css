@@ -17,3 +17,13 @@
   padding: 3px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(15, 23, 42, 0.12);
 }
 @media (max-width: 640px) { .model-room { font-size: 10.5px; padding: 2px 6px; } }
+/* +10 after a logged item, a notice after a report: rises over the station, then fades. */
+.model-badge {
+  position: absolute; top: 0; left: 0; pointer-events: none; white-space: nowrap; margin-top: -46px;
+  font: 800 22px/1 var(--display, 'El Messiri', sans-serif); padding: 8px 14px; border-radius: 999px;
+  background: #a3e635; color: #14532d; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  animation: badge-rise 2.6s ease-out forwards;
+}
+.model-badge.warn { background: #fbbf24; color: #422006; font-size: 15px; }
+@keyframes badge-rise { 0% { opacity: 0; margin-top: -20px; } 15% { opacity: 1; margin-top: -46px; } 75% { opacity: 1; } 100% { opacity: 0; margin-top: -70px; } }
+@media (prefers-reduced-motion: reduce) { .model-badge { animation: none; } }
