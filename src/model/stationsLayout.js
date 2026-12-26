@@ -13,6 +13,8 @@ const BINS = ['paper', 'plastic', 'metal'];
 export const FALLBACK_STATIONS = [
   { id: 'plaza', name: 'الساحة أمام المدخل', floor: 'خارج المبنى', status: 'active', materials: BINS },
   { id: 'arcade', name: 'ممر الأقواس', floor: 'خارج المبنى', status: 'active', materials: BINS },
+  { id: 'back', name: 'الساحة الخلفية', floor: 'خارج المبنى', status: 'active', materials: BINS },
+  { id: 'cafe-back', name: 'المدخل الخلفي للكافتيريا', floor: 'خارج المبنى', status: 'active', materials: BINS },
   { id: 'entrance', name: 'المدخل الرئيسي', floor: 'الطابق الأرضي', status: 'active', materials: BINS },
   { id: 'cafeteria', name: 'الكافتيريا', floor: 'الطابق الأرضي', status: 'active', materials: BINS },
   { id: 'halls-g', name: 'ممر القاعات – الطابق الأرضي', floor: 'الطابق الأرضي', status: 'active', materials: BINS },
@@ -44,10 +46,12 @@ export const ROOMS = {
 
 // Known places, matched by words in the station name: [level, x, z].
 const SPOTS = [
-  { test: /ساحة|plaza/i, at: [-1, 6, 13] },
+  { test: /ساحة أمام|ساحة الأمامية|plaza/i, at: [-1, 6, 13] },
   { test: /أقواس|arcade/i, at: [-1, -10, 6.8] },
+  { test: /ساحة الخلفية|back yard|courtyard/i, at: [-1, 7, -15] },
+  { test: /(مدخل|باب).*خلفي.*كافتيريا|كافتيريا.*خلفي|cafeteria.*back/i, at: [-1, -12, -11] },
   { test: /مدخل|entrance/i, at: [0, 0, 3.8] },
-  { test: /كافتيريا|كافيتيريا|cafeteria/i, at: [0, -11, -2.2] },
+  { test: /^(?!.*خلفي)(?!.*back).*(كافتيريا|كافيتيريا|cafeteria)/i, at: [0, -11, -2.2] },
   { test: /قاعات.*أرضي|halls.*ground/i, at: [0, 10, 0.8] },
   { test: /قاعات.*أول|halls.*first/i, at: [1, -10, 0.8] },
   { test: /مختبر|lab/i, at: [1, 11, -2.2] },

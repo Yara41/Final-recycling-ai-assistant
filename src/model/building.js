@@ -362,6 +362,12 @@ function site(m) {
   [[-30, -2], [30, -2], [-8, 26], [8, 26], [-22, 24], [22, 24]].forEach(([x, z]) => g.add(oliveTree(m, x, z, 1)));
   g.add(bench(m, -7, 16, 0), bench(m, 9, 18.5, Math.PI), bench(m, -20, 13, Math.PI / 2), bench(m, 20, 13, -Math.PI / 2));
   [[-10, 21], [10, 21], [-25, 18], [25, 18], [-3, 30], [3, 30]].forEach(([x, z]) => g.add(lamp(m, x, z)));
+  // The back yard between the faculty and the building behind it: a planted bed, trees, benches and lamps.
+  const backBed = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.35, 28), m.grass);
+  backBed.position.set(-1, 0.17, -16.5); backBed.receiveShadow = true;
+  g.add(backBed, oliveTree(m, -1, -16.5, 1.3), oliveTree(m, 17, -17, 1), oliveTree(m, -19, -18, 1.1));
+  g.add(bench(m, 3.5, -12.5, Math.PI), bench(m, -6, -19.5, 0), bench(m, 13, -19.5, 0));
+  [[-9, -20], [9, -20]].forEach(([x, z]) => g.add(lamp(m, x, z)));
   g.add(neighbour(m, -W / 2 - 13, -4, 18, 7.6, 22), neighbour(m, W / 2 + 13, -4, 18, 7.6, 22), neighbour(m, 0, -30, 50, 11, 16));
   return g;
 }

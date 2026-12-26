@@ -57,7 +57,7 @@ function Station({ station, selected, onSelect, anchor }) {
   const pick = (e) => { e.stopPropagation(); onSelect(station.id); };
   const color = selected ? '#facc15' : '#22c55e';
   return (
-    <group position={[station.pos[0], y, station.pos[1]]} onClick={pick}
+    <group position={[station.pos[0], y, station.pos[1]]} rotation={[0, station.pos[1] < -BUILDING.depth / 2 ? Math.PI / 2 : 0, 0]} onClick={pick}
       onPointerOver={() => { document.body.style.cursor = 'pointer'; }} onPointerOut={() => { document.body.style.cursor = ''; }}>
       {kit.bins.map((b, i) => (
         <group key={b.id} position={[(i - 1.5) * 0.8, 0, 0]}>
@@ -104,7 +104,10 @@ function Controls({ view, selectedStation, interactedRef, shift, far }) {
     if (selectedStation) {
       const [x, z] = selectedStation.pos; const y = stationY(selectedStation.level);
       const out = selectedStation.level < 0;
-      flight.current = { p: new THREE.Vector3(x + (out ? -4 : 7), y + (out ? 7 : 11), z + (out ? 12 : 11)), t: new THREE.Vector3(x, y + 1, z) };
+      const behind = out && z < -BUILDING.depth / 2; // back-yard stations are seen from behind the building
+      // The yard behind is only 14 m deep (the next building stands at z = -22): look along it from the east.
+      const cam = behind ? [x + 13, y + 7, z - 1] : [x + (out ? -4 : 7), y + (out ? 7 : 11), z + (out ? 12 : 11)];
+      flight.current = { p: new THREE.Vector3(...cam), t: new THREE.Vector3(x, y + 1, z) };
     } else {
       const s = shotFor(view, far);
       flight.current = { p: new THREE.Vector3(...s.p), t: new THREE.Vector3(...s.t) };
@@ -134,6 +137,13 @@ function Controls({ view, selectedStation, interactedRef, shift, far }) {
 }
 
 // Moves the HTML labels (stations and rooms) over their spots every frame.
+// A label is hidden while the building stands between the camera and its spot (front or back yard).
+const EDGE = BUILDING.depth / 2;
+function behindBuilding(spot, cam) {
+  if (Math.abs(spot.x) > BUILDING.width / 2 + 1) return false;
+  return (spot.z < -EDGE && cam.z > -EDGE + 1) || (spot.z > EDGE - 2.5 && cam.z < -EDGE);
+}
+
 function Labels({ anchors, labelRefs }) {
   const { camera, size } = useThree();
   const v = React.useMemo(() => new THREE.Vector3(), []);
@@ -142,7 +152,7 @@ function Labels({ anchors, labelRefs }) {
       const el = labelRefs.current.get(id);
       if (!el) return;
       v.copy(a).project(camera);
-      const hidden = v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05;
+      const hidden = v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05 || (a.y < 6 && behindBuilding(a, camera.position));
       el.style.transform = `translate(-50%, -100%) translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px)`;
       el.style.visibility = hidden ? 'hidden' : 'visible';
     });

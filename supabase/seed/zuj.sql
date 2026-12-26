@@ -21,7 +21,7 @@ insert into public.universities (
   || 'Paper: clean and dry paper and flattened cardboard; greasy boxes, tissues and paper cups are general waste. '
   || 'Metal: empty drink and food cans. Food scraps are general waste. '
   || 'Sorting stations of the Faculty of Business, each with paper, plastic, metal and general waste bins: '
-  || 'outside the building: الساحة أمام المدخل، ممر الأقواس (تحت أقواس الواجهة)؛ inside: '
+  || 'outside the building: الساحة أمام المدخل، ممر الأقواس (تحت أقواس الواجهة)، الساحة الخلفية، المدخل الخلفي للكافتيريا (خلف المبنى)؛ inside: '
   || 'المدخل الرئيسي (الطابق الأرضي)؛ الكافتيريا (الطابق الأرضي)؛ ممر القاعات – الطابق الأرضي؛ '
   || 'ممر القاعات – الطابق الأول؛ مختبرات الحاسوب (الطابق الأول)؛ مكتبة الكلية (الطابق الأول).'
   || ' These are proposed spots; the bins are not in place yet.',
@@ -37,5 +37,7 @@ insert into public.locations (id, university_id, name, kind, faculty, materials,
   ('00000000-0000-4000-8000-0000000a0105', '00000000-0000-4000-8000-0000000000a1', 'مختبرات الحاسوب', 'bin_station', 'business', array['paper','plastic','metal'], 'الطابق الأول', 'proposed'),
   ('00000000-0000-4000-8000-0000000a0106', '00000000-0000-4000-8000-0000000000a1', 'مكتبة الكلية', 'bin_station', 'business', array['paper','plastic','metal'], 'الطابق الأول', 'proposed'),
   ('00000000-0000-4000-8000-0000000a0107', '00000000-0000-4000-8000-0000000000a1', 'الساحة أمام المدخل', 'bin_station', 'business', array['paper','plastic','metal'], 'خارج المبنى', 'proposed'),
-  ('00000000-0000-4000-8000-0000000a0108', '00000000-0000-4000-8000-0000000000a1', 'ممر الأقواس', 'bin_station', 'business', array['paper','plastic','metal'], 'خارج المبنى', 'proposed')
+  ('00000000-0000-4000-8000-0000000a0108', '00000000-0000-4000-8000-0000000000a1', 'ممر الأقواس', 'bin_station', 'business', array['paper','plastic','metal'], 'خارج المبنى', 'proposed'),
+  ('00000000-0000-4000-8000-0000000a0109', '00000000-0000-4000-8000-0000000000a1', 'الساحة الخلفية', 'bin_station', 'business', array['paper','plastic','metal'], 'خارج المبنى', 'proposed'),
+  ('00000000-0000-4000-8000-0000000a0110', '00000000-0000-4000-8000-0000000000a1', 'المدخل الخلفي للكافتيريا', 'bin_station', 'business', array['paper','plastic','metal'], 'خارج المبنى', 'proposed')
 on conflict (id) do nothing;
