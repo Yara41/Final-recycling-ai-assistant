@@ -66,6 +66,7 @@ export const STATIONS = [
   { id: '00000000-0000-4000-8000-0000000d0101', name: 'المدخل الرئيسي', floor: 'الطابق الأرضي', status: 'active', tour_url: null, photo: null, materials: ['paper', 'plastic', 'metal'] },
   { id: '00000000-0000-4000-8000-0000000d0102', name: 'الكافتيريا', floor: 'الطابق الأرضي', status: 'active', tour_url: 'https://my.matterport.com/show/?m=AbQNVxxUzHQ&ss=7&sr=-1.2,.4', photo: null, materials: ['paper', 'plastic', 'metal'] },
   { id: '00000000-0000-4000-8000-0000000d0103', name: 'مختبرات الحاسوب', floor: 'الطابق الأول', status: 'proposed', tour_url: null, photo: null, materials: ['paper', 'plastic', 'metal'] },
+  { id: '00000000-0000-4000-8000-0000000d0107', name: 'الساحة أمام المدخل', floor: 'خارج المبنى', status: 'active', tour_url: null, photo: null, materials: ['paper', 'plastic', 'metal'] },
 ];
 
 // Staff and company profiles of the ZUJ demo tenant.

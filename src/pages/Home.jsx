@@ -4,13 +4,16 @@ import { copy } from './copy.js';
 import { ensureSession, getProfile } from '../lib/session.js';
 import { listStations, tourUrl } from '../lib/stations.js';
 import { detectDevice, shouldUse3D } from '../campus/gate.js';
-import { DEMO_FACULTY_UNI, FALLBACK_STATIONS, askAbout, placeStations } from '../model/stationsLayout.js';
+import { DEMO_FACULTY_UNI, FALLBACK_STATIONS, LEVELS, askAbout, placeStations } from '../model/stationsLayout.js';
 import './home3d.css';
 
 export const DEMO_UNI = '00000000-0000-4000-8000-000000000001';
 const FacultyModel = React.lazy(() => import('../model/FacultyModel.jsx'));
 const BIN_COLORS = { paper: '#16a34a', plastic: '#2563eb', metal: '#ca8a04', general: '#6b7280' };
-const OPEN_AFTER_MS = 4500;
+// Until the visitor takes over, the model shows outside, then the ground floor, then the first floor.
+const TOUR = ['out', 0, 1];
+const TOUR_MS = 7000;
+const viewOfLevel = (level) => (level < 0 ? 'out' : level);
 
 // ?3d=1 forces the live model (tests, demos), ?3d=0 the still photo. Reduced motion also keeps it still.
 function want3D() {
@@ -62,13 +65,14 @@ function Still({ alt }) {
   );
 }
 
-// The landing page is the Faculty of Business itself: a 3D model that turns slowly, opens floor by floor
-// and shows where each sorting station is. A station's card links to the AI agent and the virtual tour.
+// The landing page is the Faculty of Business itself: a 3D model that turns slowly, shows the plaza outside
+// and each floor cut open like the tour's dollhouse view, with the sorting stations in place. A station's
+// card links to the AI agent and to the virtual tour.
 export default function Home({ lang, onAsk }) {
   const c = copy(lang).home;
   const stations = useStations();
   const [live] = React.useState(want3D);
-  const [open, setOpen] = React.useState(false);
+  const [view, setView] = React.useState('out');
   const [selected, setSelected] = React.useState(null);
   const touched = React.useRef(false);
   const current = stations.find((s) => s.id === selected) ?? null;
@@ -84,28 +88,36 @@ export default function Home({ lang, onAsk }) {
     ? [current ? 0 : (lang === 'en' ? -1 : 1) * 200, 0]
     : screen.w <= 700 && current ? [0, Math.round(screen.h * 0.2)] : [0, 0];
 
-  // The model opens by itself after a few seconds, unless the visitor already chose a view.
   React.useEffect(() => {
     if (!live) return undefined;
-    const t = setTimeout(() => { if (!touched.current) setOpen(true); }, OPEN_AFTER_MS);
-    return () => clearTimeout(t);
+    let i = 0;
+    const t = setInterval(() => {
+      if (touched.current) { clearInterval(t); return; }
+      i = (i + 1) % TOUR.length;
+      setView(TOUR[i]);
+    }, TOUR_MS);
+    return () => clearInterval(t);
   }, [live]);
 
   const choose = (id) => {
     setSelected(id);
-    if (id) { touched.current = true; setOpen(true); }
+    const s = stations.find((x) => x.id === id);
+    if (s) { touched.current = true; setView(viewOfLevel(s.level)); }
   };
-  const view = (isOpen) => { touched.current = true; setOpen(isOpen); };
-  const byFloor = [0, 1].map((level) => stations.filter((s) => s.level === level));
+  const show = (v) => { touched.current = true; setSelected(null); setView(v); };
+  // Phones list only the stations of the current view, so the list stays one short row.
+  const phone = screen.w <= 700 && live;
+  const byLevel = LEVELS.filter((level) => !phone || viewOfLevel(level) === view)
+    .map((level) => ({ level, list: stations.filter((s) => s.level === level) }));
   const materials = (s) => [...new Set([...(s.materials?.length ? s.materials : ['paper', 'plastic', 'metal']), 'general'])];
 
   return (
-    <main className="home3d" data-open={open ? 'true' : 'false'} data-renderer={live ? '3d' : 'still'} data-card={current ? 'true' : undefined}>
+    <main className="home3d" data-view={String(view)} data-renderer={live ? '3d' : 'still'} data-card={current ? 'true' : undefined}>
       <div className="home3d-stage">
         {live ? (
           <ModelBoundary fallback={<Still alt={c.photoAlt} />}>
             <React.Suspense fallback={<Still alt={c.photoAlt} />}>
-              <FacultyModel stations={stations} selected={selected} open={open} onSelect={choose} onInteract={() => { touched.current = true; }} lang={lang} shift={shift} />
+              <FacultyModel stations={stations} selected={selected} view={view} onSelect={choose} onInteract={() => { touched.current = true; }} lang={lang} shift={shift} />
             </React.Suspense>
           </ModelBoundary>
         ) : <Still alt={c.photoAlt} />}
@@ -117,8 +129,11 @@ export default function Home({ lang, onAsk }) {
         <p>{c.text}</p>
         {live && (
           <div className="home3d-views" role="group" aria-label={c.viewLabel}>
-            <button type="button" className={`btn ${open ? 'btn-ghost' : 'btn-primary'}`} aria-pressed={!open} onClick={() => view(false)}>{c.outside}</button>
-            <button type="button" className={`btn ${open ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={open} onClick={() => view(true)}>{c.inside}</button>
+            {TOUR.map((v) => (
+              <button key={String(v)} type="button" className={`btn ${view === v ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={view === v} onClick={() => show(v)}>
+                {c.views[String(v)]}
+              </button>
+            ))}
           </div>
         )}
         <button type="button" className="btn btn-primary home3d-cta" onClick={() => onAsk?.('')}>{c.cta}</button>
@@ -126,7 +141,7 @@ export default function Home({ lang, onAsk }) {
 
       {!current && (
         <nav className="home3d-stations" aria-label={c.stationsLabel}>
-          {byFloor.map((list, level) => list.length > 0 && (
+          {byLevel.map(({ level, list }) => list.length > 0 && (
             <div key={level} className="home3d-floor">
               <span className="home3d-floor-name">{c.floors[level]}</span>
               <div className="home3d-floor-list">

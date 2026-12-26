@@ -15,23 +15,40 @@ test('home is the Faculty of Business with its stations listed by floor', async 
   await nav.getByRole('button', { name: /الكافتيريا/ }).waitFor();
   // The built-in six stations show at once; the university's own list replaces them when it arrives.
   await page.waitForFunction((n) => document.querySelectorAll('.home3d-station').length === n, STATIONS.length);
-  assert.match(await nav.textContent(), /الطابق الأرضي.*الطابق الأول/s);
+  assert.match(await nav.textContent(), /خارج المبنى.*الطابق الأرضي.*الطابق الأول/s);
   assert.equal(await page.locator('main.home3d').getAttribute('data-renderer'), 'still');
   assert.equal(await page.locator('.home3d-still img').getAttribute('alt'), 'واجهة كلية الأعمال في جامعة الزيتونة الأردنية');
   await context.close();
 });
 
-test('the live model draws the building, labels the stations and opens floor by floor', async () => {
+test('the live model shows outside, then each floor cut open, with the stations of each view', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'ar', ...live });
   await page.locator('.faculty-model canvas').waitFor({ timeout: 30000 });
-  assert.equal(await page.locator('.model-label').count(), STATIONS.length);
   const home = page.locator('main.home3d');
-  assert.equal(await home.getAttribute('data-open'), 'false');
-  await page.waitForFunction(() => document.querySelector('main.home3d')?.dataset.open === 'true', null, { timeout: 9000 });
-  await page.getByRole('button', { name: 'المبنى من الخارج' }).click();
-  assert.equal(await home.getAttribute('data-open'), 'false');
-  await page.getByRole('button', { name: 'داخل الطوابق' }).click();
-  assert.equal(await home.getAttribute('data-open'), 'true');
+  const views = page.getByRole('group', { name: 'طريقة عرض المبنى' });
+  assert.equal(await home.getAttribute('data-view'), 'out');
+  await page.locator('.model-label', { hasText: 'الساحة أمام المدخل' }).waitFor();
+  assert.equal(await page.locator('.model-label').count(), 1, 'outside: only the outdoor station is labelled');
+  // The model tours the views by itself until the visitor takes over.
+  await page.waitForFunction(() => document.querySelector('main.home3d')?.dataset.view === '0', null, { timeout: 12000 });
+  await views.getByRole('button', { name: 'الطابق الأول' }).click();
+  assert.equal(await home.getAttribute('data-view'), '1');
+  await page.locator('.model-label', { hasText: 'مختبرات الحاسوب' }).waitFor();
+  await page.locator('.model-room', { hasText: 'مكتبة الكلية' }).waitFor();
+  await views.getByRole('button', { name: 'الطابق الأرضي' }).click();
+  await page.locator('.model-label', { hasText: 'الكافتيريا' }).waitFor();
+  await page.locator('.model-room', { hasText: 'الكافتيريا' }).waitFor();
+  await page.waitForTimeout(8000);
+  assert.equal(await home.getAttribute('data-view'), '0', 'the tour stops once the visitor chooses a view');
+  await context.close();
+});
+
+test('choosing a station moves the model to its view', async () => {
+  const { page, context } = await openApp(browser, {}, { lang: 'ar', ...live, viewport: { width: 1366, height: 800 } });
+  await page.locator('.faculty-model canvas').waitFor({ timeout: 30000 });
+  await page.getByRole('navigation', { name: 'محطات الفرز' }).getByRole('button', { name: /مختبرات الحاسوب/ }).click();
+  assert.equal(await page.locator('main.home3d').getAttribute('data-view'), '1');
+  await page.locator('.model-label.on', { hasText: 'مختبرات الحاسوب' }).waitFor();
   await context.close();
 });
 

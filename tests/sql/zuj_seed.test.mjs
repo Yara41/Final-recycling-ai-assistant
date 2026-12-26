@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshDb, asService, asUser, staffUser, runSeed, one, rows, ZUJ, ZUJ_DEMO, ZUJ_SEED, ZUJ_DEMO_SEED } from './helpers.mjs';
 
-test('zuj seed loads with 6 proposed stations, its faculties and no provider', async () => {
+test('zuj seed loads with 8 proposed stations, its faculties and no provider', async () => {
   const db = await freshDb();
   await runSeed(db, ZUJ_SEED);
   await runSeed(db, ZUJ_SEED); // re-runnable
@@ -13,7 +13,7 @@ test('zuj seed loads with 6 proposed stations, its faculties and no provider', a
   assert.equal(u.faculties.length, 9);
   assert.equal(u.public_demo, false);
   const st = await rows(db, "select status from locations where university_id = $1 and kind = 'bin_station'", [ZUJ]);
-  assert.equal(st.length, 6);
+  assert.equal(st.length, 8);
   assert.ok(st.every((s) => s.status === 'proposed'));
   assert.equal((await rows(db, 'select id from providers where university_id = $1', [ZUJ])).length, 0);
 });
@@ -44,7 +44,7 @@ test('zuj demo seed loads, is re-runnable, keeps staff, and the report has numbe
   assert.ok(counts.ga >= 500, `game answers ${counts.ga}`);
   assert.equal(counts.ca, 2);
   assert.equal(counts.pk, 5);
-  assert.equal(counts.st, 6);
+  assert.equal(counts.st, 8);
   const rep = await asUser(db, A, (tx) => one(tx, "select provider_report($1, now() - interval '60 days', now()) r", [ZUJ_DEMO]));
   assert.ok(rep.r.sent >= 5);
   assert.equal(rep.r.missed, 1);
@@ -55,7 +55,7 @@ test('zuj demo seed loads, is re-runnable, keeps staff, and the report has numbe
   assert.equal(open.n, 1, 'one overdue request for the live demo');
 });
 
-test('both ZUJ tenants tell the agent where the six stations are, with their floors', async () => {
+test('both ZUJ tenants tell the agent where the stations are, inside and outside, with their floors', async () => {
   const db = await freshDb();
   await runSeed(db, ZUJ_SEED);
   await runSeed(db, ZUJ_DEMO_SEED);
@@ -63,6 +63,7 @@ test('both ZUJ tenants tell the agent where the six stations are, with their flo
     const { rows: [u] } = await db.query('select sorting_rules from universities where id = $1', [id]);
     assert.match(u.sorting_rules, /الكافتيريا \(الطابق الأرضي\)/);
     assert.match(u.sorting_rules, /مكتبة الكلية \(الطابق الأول\)/);
+    assert.match(u.sorting_rules, /outside the building: الساحة أمام المدخل/);
   }
   const { rows: [r] } = await db.query('select sorting_rules from universities where id = $1', [ZUJ]);
   assert.match(r.sorting_rules, /proposed spots/);

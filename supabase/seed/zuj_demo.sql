@@ -30,7 +30,8 @@ insert into public.universities (
   'Plastic: clean bottles only; crisp packets and sweet wrappers are general waste. '
   || 'Paper: clean and dry paper and flattened cardboard; greasy boxes, tissues and paper cups are general waste. '
   || 'Metal: empty drink and food cans. Food scraps are general waste. '
-  || 'Sorting stations in the Faculty of Business, each with paper, plastic, metal and general waste bins: '
+  || 'Sorting stations of the Faculty of Business, each with paper, plastic, metal and general waste bins: '
+  || 'outside the building: الساحة أمام المدخل، ممر الأقواس (تحت أقواس الواجهة)؛ inside: '
   || 'المدخل الرئيسي (الطابق الأرضي)؛ الكافتيريا (الطابق الأرضي)؛ ممر القاعات – الطابق الأرضي؛ '
   || 'ممر القاعات – الطابق الأول؛ مختبرات الحاسوب (الطابق الأول)؛ مكتبة الكلية (الطابق الأول).',
   10, true, false, true, 'business',
@@ -52,7 +53,9 @@ insert into public.locations (id, university_id, name, kind, faculty, materials,
   ('00000000-0000-4000-8000-0000000d0103', '00000000-0000-4000-8000-0000000000d1', 'ممر القاعات – الطابق الأرضي', 'bin_station', 'business', array['paper','plastic','metal'], 'الطابق الأرضي', 'active', 'zujdemo-halls-g'),
   ('00000000-0000-4000-8000-0000000d0104', '00000000-0000-4000-8000-0000000000d1', 'ممر القاعات – الطابق الأول', 'bin_station', 'business', array['paper','plastic','metal'], 'الطابق الأول', 'active', 'zujdemo-halls-1'),
   ('00000000-0000-4000-8000-0000000d0105', '00000000-0000-4000-8000-0000000000d1', 'مختبرات الحاسوب', 'bin_station', 'business', array['paper','plastic','metal'], 'الطابق الأول', 'active', 'zujdemo-labs'),
-  ('00000000-0000-4000-8000-0000000d0106', '00000000-0000-4000-8000-0000000000d1', 'مكتبة الكلية', 'bin_station', 'business', array['paper','plastic','metal'], 'الطابق الأول', 'active', 'zujdemo-library')
+  ('00000000-0000-4000-8000-0000000d0106', '00000000-0000-4000-8000-0000000000d1', 'مكتبة الكلية', 'bin_station', 'business', array['paper','plastic','metal'], 'الطابق الأول', 'active', 'zujdemo-library'),
+  ('00000000-0000-4000-8000-0000000d0107', '00000000-0000-4000-8000-0000000000d1', 'الساحة أمام المدخل', 'bin_station', 'business', array['paper','plastic','metal'], 'خارج المبنى', 'active', 'zujdemo-plaza'),
+  ('00000000-0000-4000-8000-0000000d0108', '00000000-0000-4000-8000-0000000000d1', 'ممر الأقواس', 'bin_station', 'business', array['paper','plastic','metal'], 'خارج المبنى', 'active', 'zujdemo-arcade')
 on conflict (id) do update set name = excluded.name, materials = excluded.materials, floor = excluded.floor,
   status = 'active', qr_token = excluded.qr_token;
 
