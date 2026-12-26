@@ -3,6 +3,7 @@ import qrcode from 'qrcode-generator';
 import { ArrowLeft, ArrowRight, Printer } from 'lucide-react';
 import { stationQrTokens } from '../lib/stations.js';
 import { facultyText } from './facultyText.js';
+import './faculty.css';
 
 // The QR code of a station's link, as an SVG string (scales cleanly when printed).
 function qrSvg(text) {

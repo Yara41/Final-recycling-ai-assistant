@@ -321,7 +321,7 @@ on conflict (user_id) do update set university_id = excluded.university_id, role
   update public.universities set station_scans_enabled = true where id = '00000000-0000-4000-8000-0000000000a1';
   ```
 - أضيفي الشركة المتعاقدة من تبويب «الفريق» ← «أضف شركة»، ثم ادعي بريدها. لا يعمل وكيل العمليات على جامعة لا شركة فيها.
-- اطبعي ورقة رموز QR من صفحة «الكلية» أو من تبويب «المحطات».
+- اطبعي ورقة رموز QR من تبويب «المحطات» في صفحة فريق الجامعة.
 
 ### (و) ما يعمل وحده
 

@@ -54,3 +54,16 @@ test('zuj demo seed loads, is re-runnable, keeps staff, and the report has numbe
   const open = await one(db, "select count(*)::int n from pickup_requests where university_id = $1 and status = 'requested' and ack_due_at < now()", [ZUJ_DEMO]);
   assert.equal(open.n, 1, 'one overdue request for the live demo');
 });
+
+test('both ZUJ tenants tell the agent where the six stations are, with their floors', async () => {
+  const db = await freshDb();
+  await runSeed(db, ZUJ_SEED);
+  await runSeed(db, ZUJ_DEMO_SEED);
+  for (const id of [ZUJ, ZUJ_DEMO]) {
+    const { rows: [u] } = await db.query('select sorting_rules from universities where id = $1', [id]);
+    assert.match(u.sorting_rules, /الكافتيريا \(الطابق الأرضي\)/);
+    assert.match(u.sorting_rules, /مكتبة الكلية \(الطابق الأول\)/);
+  }
+  const { rows: [r] } = await db.query('select sorting_rules from universities where id = $1', [ZUJ]);
+  assert.match(r.sorting_rules, /proposed spots/);
+});

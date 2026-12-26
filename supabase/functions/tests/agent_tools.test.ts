@@ -262,3 +262,24 @@ Deno.test("photo without a station scan explains half points where stations are 
   assert.match(en.card!.detail!, /scan the station/i);
   globalThis.fetch = realFetch;
 });
+
+Deno.test("find_drop_off gives each sorting station's floor, so the agent can say where it is", async () => {
+  setEnv();
+  mockFetch((url) => {
+    if (url.includes("/rest/v1/locations")) {
+      return ok([
+        { id: "s1", name: "الكافتيريا", kind: "bin_station", materials: ["paper", "plastic", "metal"], floor: "الطابق الأرضي", status: "active", lat: null, lng: null },
+        { id: "s2", name: "مكتبة الكلية", kind: "bin_station", materials: ["paper"], floor: "الطابق الأول", status: "active", lat: null, lng: null },
+      ]);
+    }
+    return new Response("{}", { status: 404 });
+  });
+  const r = await runTool("find_drop_off", { material: "any" }, ctx());
+  const q = decodeURIComponent(calls[0].url);
+  assert.match(q, /select=[^&]*floor/);
+  assert.match(q, /select=[^&]*status/);
+  assert.equal(r.ok, true);
+  assert.match(r.card?.detail ?? "", /الكافتيريا \(الطابق الأرضي\)/);
+  assert.equal((r.data as any[])[1].floor, "الطابق الأول");
+  globalThis.fetch = realFetch;
+});

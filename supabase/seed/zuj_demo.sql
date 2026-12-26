@@ -29,7 +29,10 @@ insert into public.universities (
   ]'::jsonb,
   'Plastic: clean bottles only; crisp packets and sweet wrappers are general waste. '
   || 'Paper: clean and dry paper and flattened cardboard; greasy boxes, tissues and paper cups are general waste. '
-  || 'Metal: empty drink and food cans. Food scraps are general waste.',
+  || 'Metal: empty drink and food cans. Food scraps are general waste. '
+  || 'Sorting stations in the Faculty of Business, each with paper, plastic, metal and general waste bins: '
+  || 'المدخل الرئيسي (الطابق الأرضي)؛ الكافتيريا (الطابق الأرضي)؛ ممر القاعات – الطابق الأرضي؛ '
+  || 'ممر القاعات – الطابق الأول؛ مختبرات الحاسوب (الطابق الأول)؛ مكتبة الكلية (الطابق الأول).',
   10, true, false, true, 'business',
   array['business','science_it','law','arts','nursing','pharmacy','architecture','engineering','applied_medical'],
   '{}'::jsonb

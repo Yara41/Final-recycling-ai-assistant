@@ -11,8 +11,8 @@ const toGame = (page) => page.getByRole('navigation').getByRole('button', { name
 
 test('home shows the headline over the faculty', async () => {
   const { page, context } = await openApp(browser, {}, { lang: 'ar' });
-  assert.match(await page.getByRole('heading', { level: 1 }).textContent(), /كليتك/);
-  await page.locator('.home-faculty').first().waitFor();
+  assert.match(await page.getByRole('heading', { level: 1 }).textContent(), /أين تفرز نفاياتك في الكلية/);
+  await page.locator('.home3d').first().waitFor();
   await context.close();
 });
 

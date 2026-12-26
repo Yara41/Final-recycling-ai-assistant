@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import AgentPage from './agent/AgentPage.jsx';
 import Home from './pages/Home.jsx';
 import Learn from './pages/Learn.jsx';
-import Faculty from './pages/Faculty.jsx';
 import StaffApp from './staff/StaffApp.jsx';
 import { rememberScan, scanTokenFrom } from './lib/stations.js';
 import ClockButton from './campus/ClockButton.jsx';
@@ -11,7 +10,7 @@ import { DEMO_UNI } from './pages/Home.jsx';
 import { copy } from './pages/copy.js';
 import './app-shell.css';
 
-const PAGES = ['home', 'faculty', 'agent', 'learn'];
+const PAGES = ['home', 'agent', 'learn'];
 
 function readLang() {
   try {
@@ -46,7 +45,7 @@ export default function App() {
     try { if (new URLSearchParams(window.location.search).has('staff')) return 'staff'; } catch { /* no address */ }
     return 'home';
   });
-  const [agentPrompt] = useState('');
+  const [agentPrompt, setAgentPrompt] = useState('');
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const c = copy(lang);
 
@@ -85,9 +84,8 @@ export default function App() {
         </button>
       </header>
 
-      {page === 'home' && <Home lang={lang} onStart={() => go('agent')} onFaculty={() => go('faculty')} onStaff={() => go('staff')} />}
+      {page === 'home' && <Home lang={lang} onAsk={(text) => { setAgentPrompt(text ?? ''); go('agent'); }} />}
       {page === 'learn' && <Learn lang={lang} onAsk={() => go('agent')} />}
-      {page === 'faculty' && <Faculty lang={lang} />}
       {page === 'staff' && <StaffApp lang={lang} />}
       {page === 'agent' && (
         <main className="agent-main">

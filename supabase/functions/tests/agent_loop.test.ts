@@ -150,3 +150,8 @@ Deno.test("at most MAX_TOOL_CALLS tools run per message; extra calls are refused
 Deno.test("the prompt keeps Arabic replies in Modern Standard Arabic", () => {
   assert.match(buildSystemPrompt(ctx()), /Modern Standard Arabic, even if the user writes in a dialect/);
 });
+
+Deno.test("the prompt tells the agent to find sorting stations with find_drop_off and to name the floor", () => {
+  const p = buildSystemPrompt(ctx());
+  assert.match(p, /where a sorting station is.*find_drop_off.*floor/is);
+});
