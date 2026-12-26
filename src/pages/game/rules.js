@@ -1,29 +1,63 @@
-// The sorting game: eight real items, four standard bins, ten points per right answer.
-const item = (id, bin, ar, en, ruleAr, ruleEn) => ({ id, bin, image: `/items/${id}.webp`, name: { ar, en }, rule: { ar: ruleAr, en: ruleEn } });
+// The sorting game's rules: rounds over a list of items, ten points per right answer, and how the
+// daily challenge, practice and the level test choose their items. Pure functions.
+import { BANK } from './items.js';
 
-export const ITEMS = [
-  item('bottle', 'plastic', 'عبوة ماء بلاستيكية', 'Plastic water bottle', 'العبوات البلاستيكية النظيفة تُعاد تدويرها في حاوية البلاستيك.', 'Clean plastic bottles are recycled in the plastic bin.'),
-  item('chips', 'general', 'كيس شيبس', 'Crisp packet', 'أكياس الشيبس مصنوعة من طبقات مختلطة ولا يمكن إعادة تدويرها.', 'Crisp packets are mixed layers and cannot be recycled.'),
-  item('can', 'metal', 'علبة مشروب معدنية', 'Drink can', 'علب المشروبات المعدنية مكانها حاوية المعادن.', 'Drink cans go in the metal bin.'),
-  item('pizza', 'general', 'علبة بيتزا دهنية', 'Greasy pizza box', 'الكرتون الملوّث بالدهون لا يُعاد تدويره.', 'Cardboard soaked in grease cannot be recycled.'),
-  item('paper', 'paper', 'ورقة مستعملة', 'Used sheet of paper', 'الورق النظيف والجاف يُعاد تدويره.', 'Clean, dry paper is recycled.'),
-  item('tissue', 'general', 'منديل مستعمل', 'Used tissue', 'المناديل المستعملة تذهب إلى النفايات العامة.', 'Used tissues go in general waste.'),
-  item('cardboard', 'paper', 'كرتونة نظيفة', 'Clean cardboard', 'الكرتون النظيف يوضع مع الورق بعد طيّه.', 'Flatten clean cardboard and put it with paper.'),
-  item('banana', 'general', 'قشر موز', 'Banana peel', 'بقايا الطعام تذهب إلى النفايات العامة في هذه الجامعة.', 'Food scraps go in general waste at this university.'),
-];
+export const ITEMS = BANK;
+export const DAILY_SIZE = 5;
+export const PRACTICE_SIZE = 10;
+export const BASELINE_SIZE = 10;
 
-export const initialState = () => ({ round: 0, score: 0, right: 0 });
-export const isOver = (state) => state.round >= ITEMS.length;
+export const initialState = (items = ITEMS) => ({ round: 0, score: 0, right: 0, items });
+export const isOver = (state) => state.round >= state.items.length;
 
 export function answer(state, binId) {
-  if (isOver(state)) return { state, correct: false, points: 0, rightBin: null };
-  const current = ITEMS[state.round];
+  if (isOver(state)) return { state, correct: false, points: 0, rightBin: null, item: null };
+  const current = state.items[state.round];
   const correct = binId === current.bin;
   const points = correct ? 10 : 0;
   return {
-    state: { round: state.round + 1, score: state.score + points, right: state.right + (correct ? 1 : 0) },
+    state: { ...state, round: state.round + 1, score: state.score + points, right: state.right + (correct ? 1 : 0) },
     correct,
     points,
     rightBin: current.bin,
+    item: current,
   };
+}
+
+// Today's date in Amman (YYYY-MM-DD): the daily challenge changes at midnight there, not in UTC.
+export function ammanDate(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+// A small deterministic generator seeded from a string (the same date gives the same challenge).
+function seeded(text) {
+  let h = 2166136261;
+  for (const ch of text) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h >>>= 0) % 100000) / 100000; };
+}
+
+function shuffle(list, rnd) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+
+// The same five items for everyone on an Amman date; up to two of the week's campaign items are included.
+export function dailyItems(dateStr, bank = BANK, focusIds = [], n = DAILY_SIZE) {
+  const rnd = seeded(`daily-${dateStr}`);
+  const focus = shuffle(bank.filter((i) => focusIds.includes(i.id)), rnd).slice(0, 2);
+  const rest = shuffle(bank.filter((i) => !focus.includes(i)), rnd).slice(0, Math.max(0, n - focus.length));
+  return shuffle([...focus, ...rest], rnd);
+}
+
+// Practice: the items the player missed before come first, then the others in random order.
+export function practiceItems(bank = BANK, missedIds = [], rnd = Math.random, n = PRACTICE_SIZE) {
+  const missed = missedIds.map((id) => bank.find((i) => i.id === id)).filter(Boolean);
+  const rest = shuffle(bank.filter((i) => !missed.includes(i)), rnd);
+  return [...missed, ...rest].slice(0, Math.min(n, bank.length));
+}
+
+// The level test and its re-test use the same fixed items, so the two scores compare.
+export function baselineItems(bank = BANK, n = BASELINE_SIZE) {
+  return bank.slice(0, n);
 }

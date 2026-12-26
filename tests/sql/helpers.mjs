@@ -14,7 +14,24 @@ export const VERIFIED = 'supabase/migrations/20261101120000_verified_points.sql'
 export const SNAPSHOT = 'supabase/migrations/20261102120000_campus_snapshot.sql';
 export const RESOLVE_LOC = 'supabase/migrations/20261102130000_resolve_returns_location.sql';
 export const SNAPSHOT_BINS = 'supabase/migrations/20261103120000_snapshot_bins.sql';
+export const STATIONS = 'supabase/migrations/20261221120000_stations.sql';
+// Migrations added for the Al-Zaytoonah pilot, applied in order after the earlier ones.
+export const PROVIDER_ROLE = 'supabase/migrations/20261221120100_provider_role.sql';
+export const STAFF = 'supabase/migrations/20261221120200_staff_accounts.sql';
+export const PICKUPS = 'supabase/migrations/20261221120300_pickups.sql';
+export const GAME = 'supabase/migrations/20261221120400_game_campaigns.sql';
+export const PILOT = [STATIONS, PROVIDER_ROLE, STAFF, PICKUPS, GAME, 'supabase/migrations/20261221120600_amman_date_search_path.sql',
+  'supabase/migrations/20261221120700_review_fixes.sql'];
 export const SEED = 'supabase/seed/demo_university.sql';
+export const ZUJ_SEED = 'supabase/seed/zuj.sql';
+export const ZUJ_DEMO_SEED = 'supabase/seed/zuj_demo.sql';
+export const ZUJ = '00000000-0000-4000-8000-0000000000a1';
+export const ZUJ_DEMO = '00000000-0000-4000-8000-0000000000d1';
+
+// Applies one seed file (for tests that need the Al-Zaytoonah tenants).
+export async function runSeed(db, path) {
+  await db.exec(await read(path));
+}
 export const DEMO_UNI = '00000000-0000-4000-8000-000000000001';
 
 const SUPABASE_STUB = `
@@ -51,6 +68,7 @@ export async function freshDb({ seed = true } = {}) {
   await db.exec(await read(SNAPSHOT));
   await db.exec(await read(RESOLVE_LOC));
   await db.exec(await read(SNAPSHOT_BINS));
+  for (const m of PILOT) await db.exec(await read(m));
   if (seed) await db.exec(await read(SEED));
   return db;
 }
@@ -81,6 +99,19 @@ export async function one(tx, sql, params = []) {
 }
 
 export const LOC_ENG = '00000000-0000-4000-8000-000000000101';
+
+// A signed-up (non-anonymous) user with an email address, as Supabase Auth creates after an email code.
+export async function staffUser(db, id, email, { anonymous = false, confirmed = true } = {}) {
+  await db.query('insert into auth.users (id, aud, role, email, is_anonymous, email_confirmed_at) values ($1, $2, $3, $4, $5, $6)',
+    [id, 'authenticated', 'authenticated', email, anonymous, confirmed ? new Date().toISOString() : null]);
+  return id;
+}
+
+// Makes a user an admin of a university directly (test setup only).
+export async function makeAdmin(db, id, uni) {
+  await db.query("insert into profiles (user_id, university_id, role) values ($1, $2, 'admin')", [id, uni]);
+  return id;
+}
 
 // Creates a second university with one location, for cross-tenant tests.
 export async function addUniversity(db, id = '00000000-0000-4000-8000-000000000002') {

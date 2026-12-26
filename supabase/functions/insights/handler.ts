@@ -6,8 +6,9 @@ import { serviceGet, serviceRpc } from "../_shared/supabase.ts";
 import { json } from "../_shared/security.ts";
 import { analyzeStats } from "../agent/tools/admin.ts";
 import { period } from "../agent/tools/util.ts";
+import { runCampaign } from "./campaign.ts";
 
-type Uni = { id: string; name: string; default_language: "ar" | "en" };
+type Uni = { id: string; name: string; default_language: "ar" | "en"; pilot_faculty?: string | null };
 
 const NO_DATA = {
   ar: "لا توجد بيانات تدوير مسجّلة هذا الأسبوع بعد. شجّعوا الطلاب والموظفين على تصوير نفاياتهم وتسجيلها مع EcoWasteAI.",
@@ -27,7 +28,7 @@ export async function handleInsights(req: Request): Promise<Response> {
 
     const body = await req.json().catch(() => ({}));
     const only = typeof body?.universityId === "string" ? `&id=eq.${encodeURIComponent(body.universityId)}` : "";
-    const unis = await serviceGet<Uni[]>(`universities?select=id,name,default_language&active=eq.true${only}`);
+    const unis = await serviceGet<Uni[]>(`universities?select=id,name,default_language,pilot_faculty&active=eq.true${only}`);
     const { p_from, p_to } = period(7);
     let created = 0;
     for (const uni of unis) {
@@ -47,6 +48,11 @@ export async function handleInsights(req: Request): Promise<Response> {
         created++;
       } catch (err) {
         console.error(`insight for ${uni.id} failed:`, err);
+      }
+      try {
+        await runCampaign(uni, new Date());
+      } catch (err) {
+        console.error(`campaign for ${uni.id} failed:`, err);
       }
     }
     return json({ created }, 200, {});

@@ -17,7 +17,7 @@ function suggestionsFor(s, role) {
 
 // Chat with the agent: text, photo or voice in; reply plus action cards out.
 // History lives on the server, so it follows the user's session.
-export default function AgentChat({ profile, lang, dir, prompt = '', onNeedsOnboarding, onActions }) {
+export default function AgentChat({ profile, lang, dir, prompt = '', station = null, onNeedsOnboarding, onActions }) {
   const s = strings(lang);
   const [chats, setChats] = useState([]);
   const [conversationId, setConversationId] = useState(null);
@@ -77,7 +77,7 @@ export default function AgentChat({ profile, lang, dir, prompt = '', onNeedsOnbo
     setInput('');
     setBusy(true);
     try {
-      const res = await sendAgentMessage({ message: text.trim(), image, conversationId, lang });
+      const res = await sendAgentMessage({ message: text.trim(), image, conversationId, lang, stationId: station?.location_id ?? null });
       setMessages((m) => [...m, { id: `a${Date.now()}`, role: 'ai', text: res.reply, actions: res.actions }]);
       if (res.actions?.length) onActions?.(res.actions);
       if (res.conversationId && res.conversationId !== conversationId) {
@@ -159,6 +159,7 @@ export default function AgentChat({ profile, lang, dir, prompt = '', onNeedsOnbo
           <button type="button" className="icon-btn" onClick={newChat} aria-label={s.newChat}><Plus size={17} /></button>
         </div>
 
+        {station && <p className="station-chip" role="status">{s.atStation(station.name)}</p>}
         <div className="sheet-body" ref={boxRef}>
           {empty ? (
             <div className="sheet-welcome">

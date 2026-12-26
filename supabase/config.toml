@@ -22,3 +22,7 @@ verify_jwt = true
 # Called by pg_cron with the x-cron-secret header (checked against Supabase Vault).
 [functions.insights]
 verify_jwt = false
+
+# Called hourly by pg_cron (x-cron-secret) and by officials from the site (their token is checked in the function).
+[functions.operations]
+verify_jwt = false

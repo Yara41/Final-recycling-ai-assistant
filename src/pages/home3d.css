@@ -1,0 +1,69 @@
+/* The landing page: the 3D Faculty of Business full screen, a title card, the stations list and a station card. */
+.home3d { position: relative; height: 100dvh; min-height: 560px; overflow: hidden; background: #cfe4f1; color: var(--ink); }
+.home3d-stage { position: absolute; inset: 0; }
+.home3d-still, .home3d-still picture, .home3d-still img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home3d-still img { object-fit: cover; }
+
+.home3d-panel, .home3d-stations, .home3d-card {
+  position: absolute; z-index: 5;
+  background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 20px; box-shadow: var(--shadow);
+}
+.home3d-panel { top: 76px; inset-inline-start: 20px; width: min(380px, calc(100% - 40px)); padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.home3d-panel .kicker { font: 600 12.5px var(--body); color: var(--muted); }
+.home3d-panel h1 { font: 700 26px/1.25 var(--display); margin: 0; }
+.home3d-panel p { margin: 0; font: 15px/1.6 var(--body); color: var(--muted); }
+.home3d-views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.home3d-views .btn { min-width: 0; padding-inline: 6px; font-size: 13.5px; white-space: nowrap; }
+.home3d-cta { align-self: stretch; }
+
+.home3d-stations { bottom: 20px; inset-inline-start: 20px; width: min(380px, calc(100% - 40px)); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.home3d-floor { display: flex; flex-direction: column; gap: 6px; }
+.home3d-floor-name { font: 600 12.5px var(--body); color: var(--muted); margin: 0; }
+.home3d-floor-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.home3d-station {
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: var(--r-pill);
+  padding: 7px 12px; font: 600 13.5px var(--body); cursor: pointer; white-space: nowrap;
+}
+.home3d-station:hover, .home3d-station:focus-visible { border-color: var(--leaf, #16a34a); }
+.home3d-hint { margin: 0; font: 12.5px var(--body); color: var(--muted); }
+
+.home3d-card { top: 76px; inset-inline-end: 20px; width: min(380px, calc(100% - 40px)); max-height: calc(100dvh - 100px); overflow: auto; padding: 18px 20px; }
+.home3d-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.home3d-card h2 { font: 700 22px/1.3 var(--display); margin: 6px 0 2px; }
+.home3d-card h3 { font: 600 14px var(--body); margin: 14px 0 8px; color: var(--muted); }
+.home3d-close { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer; flex: none; }
+.home3d-status { display: inline-block; font: 600 12px var(--body); padding: 3px 10px; border-radius: 999px; }
+.home3d-status.active { background: color-mix(in srgb, #22c55e 22%, transparent); color: var(--ink); }
+.home3d-status.proposed { background: color-mix(in srgb, #facc15 30%, transparent); color: var(--ink); }
+.home3d-bins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.home3d-bins li { display: grid; grid-template-columns: 14px 1fr; column-gap: 10px; align-items: center; }
+.home3d-bins i { width: 14px; height: 14px; border-radius: 4px; grid-row: span 2; }
+.home3d-bins b { font: 600 14.5px var(--body); }
+.home3d-bins span { font: 13px/1.5 var(--body); color: var(--muted); }
+.home3d-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.home3d-actions .btn { text-align: center; justify-content: center; }
+
+.home3d-foot { position: absolute; z-index: 4; bottom: 8px; inset-inline-end: 20px; font: 12px var(--body); color: #334155; background: rgba(255, 255, 255, 0.7); padding: 4px 10px; border-radius: 999px; }
+
+/* Phones: a short title card at the top, the stations as a scrolling row at the bottom, the card as a sheet. */
+@media (max-width: 700px) {
+  .home3d-panel { top: 64px; inset-inline: 12px; width: auto; padding: 12px 14px; gap: 8px; }
+  .home3d-panel h1 { font-size: 19px; }
+  .home3d-panel p, .home3d-panel .kicker { display: none; }
+  .home3d-views .btn { font-size: 12px; padding: 8px 4px; }
+  .home3d-cta { display: none; }
+  .home3d-stations { bottom: 12px; inset-inline: 12px; width: auto; padding: 10px 12px; }
+  .home3d-floor-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .home3d-floor-list::-webkit-scrollbar { display: none; }
+  .home3d-hint { display: none; }
+  .home3d-card { top: auto; bottom: 12px; inset-inline: 12px; width: auto; max-height: 58dvh; padding: 14px 16px; border-radius: 20px; }
+  .home3d-card h2 { font-size: 19px; }
+  .home3d-card h3 { margin: 10px 0 6px; }
+  .home3d-bins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .home3d-bins b { font-size: 13.5px; }
+  .home3d-bins span { font-size: 12px; line-height: 1.4; }
+  .home3d-actions { margin-top: 12px; }
+  .home3d-foot { display: none; }
+  .home3d[data-card] .home3d-panel { display: none; }
+}

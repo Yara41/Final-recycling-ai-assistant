@@ -18,29 +18,29 @@ try {
   for (const [name, device] of Object.entries(PHONES)) {
     const opts = { lang: 'ar', query: '?3d=1&sky=day', snap: true, reducedMotion: 'no-preference', device };
     const { page, context } = await openApp(browser, { profile: profile(), agent, impact: { points: 120 } }, opts);
-    await page.locator('.scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
-    for (let s = 0; s < 5; s++) {
-      await page.evaluate((s) => window.scrollTo(0, s * innerHeight), s);
-      await page.waitForTimeout(1200);
-      const m = await page.evaluate((s) => {
-        const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom), l: Math.round(b.left), r: Math.round(b.right) }; };
-        const vis = (el) => el && getComputedStyle(el).visibility !== 'hidden' && Number(getComputedStyle(el).opacity) > 0.05;
-        const text = r(document.querySelector(`section[data-screen="${s}"] .screen-text`));
+    await page.locator('.faculty-model canvas').waitFor({ timeout: 60000 });
+    for (const [s, step] of [[0, null], [1, 'open'], [2, 'card']]) {
+      if (step === 'open') await page.getByRole('button', { name: 'داخل الطوابق' }).click();
+      if (step === 'card') await page.locator('.home3d-station').first().click();
+      await page.waitForTimeout(2200);
+      const m = await page.evaluate(() => {
+        const r = (el) => { if (!el || getComputedStyle(el).display === 'none') return null; const b = el.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom), l: Math.round(b.left), r: Math.round(b.right) }; };
+        const text = r(document.querySelector('.home3d-panel'));
         const bar = r(document.querySelector('.topbar, header'));
-        const card = vis(document.querySelector('.snap-card')) ? r(document.querySelector('.snap-card')) : null;
-        const tags = [...document.querySelectorAll('.story-tag')].filter(vis).map(r);
+        const card = r(document.querySelector('.home3d-card') ?? document.querySelector('.home3d-stations'));
         const hit = (a, b) => a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
-        return { vh: innerHeight, vw: innerWidth, sw: document.documentElement.scrollWidth, text, bar, card, cardHitsText: hit(card, text), barHitsText: hit(bar, text), tagHitsText: tags.some((t) => hit(t, text)) };
-      }, s);
+        return { vh: innerHeight, vw: innerWidth, sw: document.documentElement.scrollWidth, text, bar, card, cardHitsText: hit(card, text), barHitsText: hit(bar, text), tagHitsText: false };
+      });
       report.push({ name, screen: s, ...m });
       await page.screenshot({ path: join(out, `${name}-home${s}.png`) });
     }
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.getByRole('button', { name: /ابدأ مع الوكيل/ }).first().click();
+    await page.goto(page.url());
+    await page.getByRole('button', { name: 'الوكيل', exact: true }).click();
     await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
     await page.waitForTimeout(1000);
     await page.screenshot({ path: join(out, `${name}-agent.png`) });
     await page.getByRole('navigation').getByRole('button', { name: 'لعبة الفرز' }).click();
+    await page.getByRole('button', { name: 'تدريب' }).click();
     await page.locator('.game .scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
     await page.waitForTimeout(1000);
     await page.screenshot({ path: join(out, `${name}-game.png`) });

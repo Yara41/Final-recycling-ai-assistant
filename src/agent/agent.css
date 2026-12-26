@@ -260,3 +260,6 @@
 
 :root.dark .seg button.active { background: var(--lime); color: #10200a; }
 :root.dark .composer-send, :root.dark .onboarding-primary, :root.dark .dash-btn { background: var(--lime); color: #10200a; }
+
+/* The station whose QR code was scanned. */
+.station-chip { margin: 0 16px 4px; align-self: flex-start; padding: 4px 12px; border-radius: 999px; font-size: 13px; background: color-mix(in srgb, var(--lime) 55%, transparent); color: #10200a; overflow-wrap: anywhere; }

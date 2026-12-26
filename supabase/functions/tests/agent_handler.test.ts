@@ -136,3 +136,40 @@ Deno.test("missing message and no image gives 400; oversized image gives 413", a
   assert.equal(r2.status, 413);
   globalThis.fetch = realFetch;
 });
+
+Deno.test("a non-uuid stationId gives 400 bad_station", async () => {
+  setup();
+  mockFetch(router());
+  const res = await handleAgent(post({ message: "hi", lang: "en", stationId: "../../etc" }));
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).code, "bad_station");
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("a known station goes into the prompt; an unknown one is ignored", async () => {
+  setup();
+  const ST = "00000000-0000-4000-8000-0000000d0101";
+  const base = router();
+  mockFetch((url, body) => url.includes("/rest/v1/locations")
+    ? ok(url.includes(ST) ? [{ id: ST, name: "المدخل الرئيسي" }] : [])
+    : base(url));
+  let res = await handleAgent(post({ message: "hi", lang: "en", stationId: ST }));
+  assert.equal(res.status, 200);
+  const gem = calls.find((c) => c.url.includes("generateContent"))!;
+  assert.match(JSON.stringify(gem.body), /المدخل الرئيسي/);
+  const loc = calls.find((c) => c.url.includes("/rest/v1/locations"))!;
+  assert.equal((loc.init.headers as Record<string, string>).Authorization, "Bearer user-jwt");
+  mockFetch((url, body) => url.includes("/rest/v1/locations") ? ok([]) : base(url));
+  res = await handleAgent(post({ message: "hi", lang: "en", stationId: "00000000-0000-4000-8000-0000000d0199" }));
+  assert.equal(res.status, 200);
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("a company account cannot use the agent", async () => {
+  setup();
+  mockFetch(router({ profile: [{ ...PROFILE[0], role: "provider" }] }));
+  const res = await handleAgent(post({ message: "hi", lang: "en" }));
+  assert.equal(res.status, 403);
+  assert.ok(!calls.some((c) => c.url.includes("generateContent")));
+  globalThis.fetch = realFetch;
+});

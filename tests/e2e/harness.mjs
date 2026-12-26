@@ -60,6 +60,31 @@ export const SNAPSHOT = {
   open_reports: [{ location_id: 'l1', issue: 'contaminated', contamination_pct: 45 }],
 };
 
+// The Faculty of Business stations of the ZUJ demo tenant, as stations_public returns them.
+export const ZUJ_DEMO = '00000000-0000-4000-8000-0000000000d1';
+export const STATIONS = [
+  { id: '00000000-0000-4000-8000-0000000d0101', name: 'المدخل الرئيسي', floor: 'الطابق الأرضي', status: 'active', tour_url: null, photo: null, materials: ['paper', 'plastic', 'metal'] },
+  { id: '00000000-0000-4000-8000-0000000d0102', name: 'الكافتيريا', floor: 'الطابق الأرضي', status: 'active', tour_url: 'https://my.matterport.com/show/?m=AbQNVxxUzHQ&ss=7&sr=-1.2,.4', photo: null, materials: ['paper', 'plastic', 'metal'] },
+  { id: '00000000-0000-4000-8000-0000000d0103', name: 'مختبرات الحاسوب', floor: 'الطابق الأول', status: 'proposed', tour_url: null, photo: null, materials: ['paper', 'plastic', 'metal'] },
+  { id: '00000000-0000-4000-8000-0000000d0107', name: 'الساحة أمام المدخل', floor: 'خارج المبنى', status: 'active', tour_url: null, photo: null, materials: ['paper', 'plastic', 'metal'] },
+];
+
+// Staff and company profiles of the ZUJ demo tenant.
+export function staffProfile(role = 'admin') {
+  return {
+    role, university_id: ZUJ_DEMO, provider_id: role === 'provider' ? 'prov-1' : null,
+    universities: { id: ZUJ_DEMO, name: 'جامعة الزيتونة – نسخة العرض' }, providers: role === 'provider' ? { name: 'شركة النظافة (تجريبية)' } : null,
+  };
+}
+
+export function pickups() {
+  const h = (n) => new Date(Date.now() - n * 3600_000).toISOString();
+  return [
+    { id: 'req-1', material: 'paper', reason: 'full_report', status: 'requested', est_kg: 19.6, station_ids: [STATIONS[0].id], requested_at: h(30), ack_due_at: h(6), collect_due_at: h(-42), ack_at: null, reminded_at: h(5), escalated_at: null, collected_at: null, weight_kg: null, message_ar: 'حاوية الورق ممتلئة عند المدخل الرئيسي.', note: null, providers: { name: 'شركة النظافة (تجريبية)', whatsapp: '962791234567' }, pickup_notes: [{ kind: 'escalated', message_ar: 'إلى فريق المرافق: لم تؤكد الشركة طلب الورق رغم التذكير.', created_at: h(1) }] },
+    { id: 'req-2', material: 'metal', reason: 'threshold', status: 'collected', est_kg: 4.1, station_ids: [], requested_at: h(300), ack_due_at: h(276), collect_due_at: h(228), ack_at: h(290), reminded_at: null, escalated_at: null, collected_at: h(250), weight_kg: 6, message_ar: 'بلغت كمية المعادن الحد.', note: null, providers: { name: 'شركة النظافة (تجريبية)', whatsapp: null } },
+  ];
+}
+
 export async function openApp(browser, backend, { speech = true, lang = 'en', reducedMotion = 'reduce', query = '', viewport, snap = false, device } = {}) {
   const context = await browser.newContext({ ...(device ?? {}), reducedMotion, ...(viewport ? { viewport } : {}) });
   const page = await context.newPage();
@@ -73,10 +98,34 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
     }
   }, { speech, lang, snap });
 
-  await page.route('**/auth/v1/**', (route) => json(route, {
-    access_token: 'tok', refresh_token: 'ref', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: { id: 'u1', aud: 'authenticated', role: 'authenticated', is_anonymous: true, app_metadata: {}, user_metadata: {} },
-  }));
+  // Auth: an anonymous session by default; a password or an email code (otp + verify) signs a staff member in.
+  state.authUser = { id: 'u1', aud: 'authenticated', role: 'authenticated', is_anonymous: true, app_metadata: {}, user_metadata: {} };
+  await page.route('**/auth/v1/**', (route) => {
+    const url = route.request().url();
+    if (url.includes('/auth/v1/otp')) { state.otp = route.request().postDataJSON?.()?.email; return json(route, {}); }
+    if (url.includes('/auth/v1/verify')) {
+      const body = route.request().postDataJSON?.() ?? {};
+      state.verifyToken = body.token;
+      if (backend.badCode && body.token !== '123456') return json(route, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }, 403);
+      state.authUser = { id: 's1', aud: 'authenticated', role: 'authenticated', email: body.email, is_anonymous: false, app_metadata: { provider: 'email' }, user_metadata: {} };
+      state.profile = backend.staffProfile ?? state.profile;
+    }
+    if (url.includes('grant_type=password')) {
+      const body = route.request().postDataJSON?.() ?? {};
+      state.passwordEmail = body.email;
+      if (body.password !== (backend.password ?? 'demo-pass-2026')) {
+        return json(route, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400);
+      }
+      state.authUser = { id: 's1', aud: 'authenticated', role: 'authenticated', email: body.email, is_anonymous: false, app_metadata: { provider: 'email' }, user_metadata: {} };
+      state.profile = backend.staffProfile ?? state.profile;
+    }
+    if (url.includes('/auth/v1/user')) return json(route, state.authUser);
+    if (url.includes('/auth/v1/logout')) return route.fulfill({ status: 204 });
+    return json(route, {
+      access_token: 'tok', refresh_token: 'ref', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: state.authUser,
+    });
+  });
   await page.route('**/rest/v1/**', async (route) => {
     const url = route.request().url();
     const body = route.request().postDataJSON?.() ?? null;
@@ -86,6 +135,34 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
       if (fn === 'create_profile') { state.profile = profile(body.p_role); return json(route, state.profile); }
       if (fn === 'faculty_leaderboard') return json(route, backend.board ?? []);
       if (fn === 'university_stats') return json(route, backend.stats ?? { totals: {} });
+      if (fn === 'stations_public') return json(route, backend.stations ?? STATIONS);
+      if (fn === 'station_qr_tokens') return json(route, (backend.stations ?? STATIONS).map((x, i) => ({ ...x, qr_token: `tok-${i}` })));
+      if (fn === 'station_accumulation') return json(route, backend.accumulation ?? [{ location_id: STATIONS[0].id, material: 'paper', est_kg: 12.5 }]);
+      if (fn === 'record_station_scan') {
+        if (!state.profile) return json(route, { message: 'no_profile' }, 400);
+        const st = (backend.stations ?? STATIONS)[0];
+        return json(route, { location_id: st.id, name: st.name, floor: st.floor, status: st.status, university_id: UNI.id });
+      }
+      if (fn === 'my_game_progress') return json(route, backend.progress ?? null);
+      if (fn === 'game_ranking') return json(route, backend.ranking ?? []);
+      if (fn === 'current_campaign') return json(route, backend.campaign ?? null);
+      if (fn === 'record_game_answer') return json(route, { counted: true });
+      if (fn === 'redeem_staff_invite') {
+        if (!backend.invitedProfile) return json(route, { message: 'invalid_invite' }, 400);
+        state.profile = backend.invitedProfile;
+        return json(route, state.profile);
+      }
+      if (fn === 'provider_acknowledge' || fn === 'provider_collect') {
+        const row = (backend.pickups ?? []).find((r) => r.id === body.p_request);
+        if (row) Object.assign(row, fn === 'provider_acknowledge' ? { status: 'acknowledged', ack_at: new Date().toISOString() } : { status: 'collected', weight_kg: body.p_weight_kg, collected_at: new Date().toISOString() });
+        return json(route, row ?? {});
+      }
+      if (fn === 'provider_report') return json(route, backend.report ?? {});
+      if (fn === 'list_staff') return json(route, backend.staff ?? []);
+      if (fn === 'list_invites') return json(route, backend.invites ?? []);
+      if (fn === 'create_staff_invite') return json(route, 'inv-1');
+      if (fn === 'add_provider') return json(route, 'prov-2');
+      if (fn === 'request_pickup') return json(route, 'req-new');
       if (fn === 'campus_snapshot') {
         if (backend.snapshotError) return json(route, { message: 'boom' }, 500);
         return json(route, backend.snapshot ?? SNAPSHOT);
@@ -99,7 +176,19 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
     if (url.includes('/my_impact')) return json(route, [backend.impact ?? { items: 0, est_kg: 0, est_co2e_kg: 0, points: 0, correct_pct: 0, streak_days: 0 }]);
     if (url.includes('/insights')) return json(route, backend.insights ?? []);
     if (url.includes('/bin_reports')) return json(route, backend.reports ?? []);
+    if (url.includes('/pickup_requests')) {
+      // Notes to officials are only returned when the query embeds them (as Postgres RLS would also hide them).
+      const withNotes = decodeURIComponent(url).includes('pickup_notes(');
+      return json(route, (backend.pickups ?? []).map(({ pickup_notes: notes, ...r }) => (withNotes ? { ...r, pickup_notes: notes ?? [] } : r)));
+    }
+    if (url.includes('/providers')) return json(route, backend.providers ?? []);
+    if (url.includes('/campaigns')) return json(route, backend.campaigns ?? []);
     return json(route, []);
+  });
+  await page.route('**/functions/v1/operations', async (route) => {
+    const body = route.request().postDataJSON() ?? {};
+    state.operationsCalls = [...(state.operationsCalls ?? []), body];
+    return json(route, body.action === 'report_summary' ? { text: backend.summary ?? 'ملخّص أداء الشركة.' } : { created: 1, reminded: 0, escalated: 0, missed: 0 });
   });
   await page.route('**/functions/v1/agent', async (route) => {
     const body = route.request().postDataJSON();
@@ -107,6 +196,8 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
     const [status, payload] = backend.agent ? backend.agent(body, state) : [200, { reply: 'ok', actions: [], conversationId: 'c1' }];
     return json(route, payload, status);
   });
+  // The real Matterport tour is not loaded in tests.
+  await page.route('**://my.matterport.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>tour</body></html>' }));
   await page.goto(BASE + query);
   return { page, state, context };
 }

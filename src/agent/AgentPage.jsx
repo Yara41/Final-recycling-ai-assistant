@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Leaf } from 'lucide-react';
 import { ensureSession, getProfile } from '../lib/session.js';
 import { getMyImpact } from '../lib/dashboard.js';
+import { recordScan, takePendingScan } from '../lib/stations.js';
 import AdminPage from './AdminPage.jsx';
 import AgentChat from './AgentChat.jsx';
-import AgentCampus from './AgentCampus.jsx';
+import AgentFaculty from './AgentFaculty.jsx';
 import FacilitiesPage from './FacilitiesPage.jsx';
 import ImpactPage from './ImpactPage.jsx';
 import Onboarding from './Onboarding.jsx';
@@ -40,6 +41,16 @@ export default function AgentPage({ lang, dir, prompt = '' }) {
   }, []);
 
   const ready = state.status === 'ready';
+  // A QR scan (also one made before onboarding) is recorded once the visitor has a profile.
+  const [station, setStation] = useState(null);
+  useEffect(() => {
+    if (!ready) return undefined;
+    const token = takePendingScan();
+    if (!token) return undefined;
+    let alive = true;
+    recordScan(token).then((st) => { if (alive && st) setStation(st); }).catch(() => {});
+    return () => { alive = false; };
+  }, [ready]);
   useEffect(() => {
     if (!ready) return undefined;
     let alive = true;
@@ -102,8 +113,8 @@ export default function AgentPage({ lang, dir, prompt = '' }) {
       </div>
       {tab === 'chat' ? (
         <div className={`agent-scene ${replay ? 'replaying' : ''}`}>
-          <AgentCampus universityId={state.profile.university_id} lang={lang} actions={actions} replay={replay} onReplayEnd={endReplay} />
-          <AgentChat key={chat.key} profile={state.profile} lang={lang} dir={dir} prompt={chat.prompt} onNeedsOnboarding={toOnboarding} onActions={onActions} />
+          <AgentFaculty universityId={state.profile.university_id} lang={lang} actions={actions} replay={replay} onReplayEnd={endReplay} station={station} />
+          <AgentChat key={chat.key} profile={state.profile} lang={lang} dir={dir} prompt={chat.prompt} station={station} onNeedsOnboarding={toOnboarding} onActions={onActions} />
         </div>
       ) : (
         <div className="agent-page">

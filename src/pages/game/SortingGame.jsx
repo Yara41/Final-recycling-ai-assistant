@@ -5,7 +5,11 @@ import { gameBins } from '../../campus/compose.js';
 import { text } from '../../campus/text.js';
 import { copy } from '../copy.js';
 import { DEMO_UNI } from '../Home.jsx';
-import { ITEMS, answer, initialState, isOver } from './rules.js';
+import { ensureSession, getProfile } from '../../lib/session.js';
+import { getCampaign, getProgress, getRanking, recordAnswer } from '../../lib/game.js';
+import { facultyName } from '../faculties.js';
+import { BANK } from './items.js';
+import { answer, ammanDate, baselineItems, dailyItems, initialState, isOver, practiceItems } from './rules.js';
 import './game.css';
 
 const NEXT_MS = 2300;
@@ -13,14 +17,17 @@ const TAG_MS = 1300;
 const later = (ms) => performance.now() + ms;
 const digits = (n, lang) => (lang === 'en' ? String(n) : String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]));
 
-// Sort eight real items into the four bins standing in front of the campus.
-// Drag the card onto a bin, or tap the bin's name.
+// Sort real items into the four bins standing in front of the campus. Drag the card onto a bin, or tap the
+// bin's name. Modes: today's challenge (the same five items for everyone), practice (missed items first),
+// and the level test with its re-test two weeks later (same items, so the scores compare).
 export default function SortingGame({ lang, onAsk }) {
   const c = copy(lang).game;
   const t = text(lang);
   const bins = React.useMemo(() => gameBins(lang), [lang]);
   const [api, setApi] = React.useState(null);
   const [layout] = React.useState(() => layoutFor(window.innerWidth));
+  const [mode, setMode] = React.useState(null); // null = choosing a mode
+  const [me, setMe] = React.useState({ profile: null, progress: null, ranking: [], campaign: null });
   const [game, setGame] = React.useState(initialState);
   const [shown, setShown] = React.useState(0); // the round whose card is on screen
   const [result, setResult] = React.useState(null); // { correct, rightBin, rule }
@@ -64,14 +71,38 @@ export default function SortingGame({ lang, onAsk }) {
     return () => cancelAnimationFrame(raf);
   }, [bins, binPoint, tag]);
 
+  // Who is playing: their level test, the faculty ranking and the week's campaign (all optional).
+  React.useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        await ensureSession();
+        const profile = await getProfile();
+        if (!profile) return;
+        const [progress, ranking, campaign] = await Promise.all([
+          getProgress().catch(() => null), getRanking(profile.university_id).catch(() => []), getCampaign().catch(() => null),
+        ]);
+        if (alive) setMe({ profile, progress, ranking: ranking ?? [], campaign });
+      } catch { /* the game works without an account */ }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  const levelMode = !me.progress?.baseline_at ? 'baseline' : me.progress?.retest_due ? 'retest' : null;
+  const itemsFor = (m) => (m === 'daily' ? dailyItems(ammanDate(), BANK, me.campaign?.focus_items ?? [])
+    : m === 'practice' ? practiceItems(BANK, me.progress?.missed_items ?? [])
+    : baselineItems(BANK));
+  const start = (m) => { setMode(m); setGame(initialState(itemsFor(m))); setShown(0); setResult(null); setFly(null); setTag(null); };
+
   const busy = result !== null;
-  const over = isOver(game) && !busy;
-  const current = ITEMS[shown];
+  const over = mode !== null && isOver(game) && !busy;
+  const current = mode === null ? null : game.items[shown];
 
   const choose = (binId) => {
     if (busy || isOver(game)) return;
     const r = answer(game, binId);
     setGame(r.state);
+    if (me.profile) recordAnswer({ itemId: r.item.id, category: r.item.category, chosenBin: binId, correct: r.correct, mode }).catch(() => {});
     setResult({ correct: r.correct, rightBin: r.rightBin, rule: current.rule[lang === 'en' ? 'en' : 'ar'] });
     setFly(binPoint(binId));
     setTag({ binId, good: r.correct, until: later(TAG_MS) });
@@ -79,7 +110,20 @@ export default function SortingGame({ lang, onAsk }) {
     setTimeout(() => { setResult(null); setFly(null); setShown((n) => n + 1); }, NEXT_MS);
   };
 
-  const again = () => { setGame(initialState()); setShown(0); setResult(null); setFly(null); setTag(null); };
+  const again = () => start(mode);
+  const levelRound = mode === 'baseline' || mode === 'retest';
+  const total = game.items.length;
+
+  // After the level test or the re-test, reload the player's progress, so the test is not offered again.
+  React.useEffect(() => {
+    if (!over || !levelRound || !me.profile) return undefined;
+    let alive = true;
+    const t = setTimeout(() => {
+      getProgress().then((progress) => { if (alive && progress) setMe((m) => ({ ...m, progress })); }).catch(() => {});
+    }, 1500);
+    return () => { alive = false; clearTimeout(t); };
+  }, [over, levelRound, me.profile]);
+  const pct = total ? Math.round((100 * game.right) / total) : 0;
 
   // Drag the card onto a bin.
   const nearestBin = (x, y) => {
@@ -111,21 +155,45 @@ export default function SortingGame({ lang, onAsk }) {
         <span ref={tagEl} className={`game-tag ${tag?.good ? 'good' : 'bad'}`} style={{ visibility: 'hidden' }}>{tag?.good ? '+10' : t.notHere}</span>
       </div>
 
-      {!over && (
+      {mode === null && (
+        <div className="game-start">
+          <h2>{c.pickTitle}</h2>
+          {me.campaign?.focus_category && <p className="game-week">{c.weekChallenge(c.categories[me.campaign.focus_category] ?? me.campaign.focus_category)}</p>}
+          <div className="game-modes">
+            {['daily', 'practice', ...(levelMode ? [levelMode] : [])].map((m) => (
+              <button key={m} type="button" className={m === 'daily' ? 'btn btn-primary' : 'btn btn-ghost'} aria-label={c.modes[m]} aria-describedby={`hint-${m}`} onClick={() => start(m)}>
+                <b>{c.modes[m]}</b><small id={`hint-${m}`}>{c.modeHints[m]}</small>
+              </button>
+            ))}
+          </div>
+          {me.ranking.length > 0 && (
+            <div className="game-ranking">
+              <h3>{c.ranking}</h3>
+              <ol>
+                {me.ranking.slice(0, 5).map((r) => (
+                  <li key={r.faculty}><span>{facultyName(r.faculty, lang)}</span><b>{c.pct(digits(Number(r.accuracy_pct), lang))}</b></li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      )}
+
+      {mode !== null && !over && (
         <div className="game-hud">
-          <span>{c.round(digits(Math.min(shown, ITEMS.length - 1) + 1, lang))}</span>
+          <span>{c.round(digits(Math.min(shown, total - 1) + 1, lang), digits(total, lang))}</span>
           <span>{c.score} <b>{digits(game.score, lang)}</b></span>
         </div>
       )}
 
-      {!over && current && (
+      {mode !== null && !over && current && (
         <div className={`game-item ${drag ? 'dragging' : ''}`} style={cardStyle} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)}>
           <img src={current.image} alt="" draggable="false" />
           <b>{current.name[lang === 'en' ? 'en' : 'ar']}</b>
         </div>
       )}
 
-      <div className={`game-result ${result ? (result.correct ? 'ok' : 'no') : ''}`} role="status" aria-live="polite" hidden={over}>
+      <div className={`game-result ${result ? (result.correct ? 'ok' : 'no') : ''}`} role="status" aria-live="polite" hidden={over || mode === null}>
         {result && (
           <>
             <b>{result.correct ? c.right : c.wrong(binName(result.rightBin))}</b>
@@ -134,7 +202,7 @@ export default function SortingGame({ lang, onAsk }) {
         )}
       </div>
 
-      {!over && (
+      {mode !== null && !over && (
         <div className="game-bins" dir="ltr">
           {bins.map((b) => (
             <button key={b.id} type="button" style={{ background: b.color }} disabled={busy} ref={(el) => { buttons.current[b.id] = el; }} onClick={() => choose(b.id)}>{b.label}</button>
@@ -144,10 +212,13 @@ export default function SortingGame({ lang, onAsk }) {
 
       {over && (
         <div className="game-end">
-          <h2>{c.endTitle(digits(game.right, lang))}</h2>
-          <p>{c.endText}</p>
+          <h2>{c.endTitle(digits(game.right, lang), digits(total, lang))}</h2>
+          {mode === 'retest' && me.progress?.baseline_pct !== null && me.progress?.baseline_pct !== undefined
+            ? <p className="game-compare">{c.compare(digits(Number(me.progress.baseline_pct), lang), digits(pct, lang))}</p>
+            : <p>{c.endText}</p>}
           <div className="game-end-row">
-            <button type="button" className="btn btn-primary" onClick={again}>{c.again}</button>
+            {!levelRound && <button type="button" className="btn btn-primary" onClick={again}>{c.again}</button>}
+            <button type="button" className="btn btn-ghost" onClick={() => setMode(null)}>{c.changeMode}</button>
             <button type="button" className="btn btn-ghost" onClick={onAsk}>{c.ask}</button>
           </div>
         </div>

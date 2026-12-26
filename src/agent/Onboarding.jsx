@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Building2, GraduationCap, Briefcase, Presentation, ShieldCheck } from 'lucide-react';
 import { createProfile, getProfile, listUniversities, redeemInvite, signInStaff } from '../lib/session.js';
 import { strings } from './strings.js';
+import { ZUJ_FACULTIES } from '../pages/faculties.js';
 
 const ROLES = [
   { id: 'student', Icon: GraduationCap },
@@ -94,9 +95,18 @@ export default function Onboarding({ lang, onDone }) {
                 </button>
               ))}
             </div>
-            <input className="onboarding-input" value={faculty} onChange={(e) => setFaculty(e.target.value)} placeholder={s.facultyField} maxLength={120} />
+            {uni.faculties?.length ? (
+              <select className="onboarding-input" value={faculty} onChange={(e) => setFaculty(e.target.value)} aria-label={s.facultyField}>
+                <option value="">{s.facultyField}</option>
+                {uni.faculties.map((id) => (
+                  <option key={id} value={id}>{ZUJ_FACULTIES.find((f) => f.id === id)?.[lang === 'en' ? 'en' : 'ar'] ?? id}</option>
+                ))}
+              </select>
+            ) : (
+              <input className="onboarding-input" value={faculty} onChange={(e) => setFaculty(e.target.value)} placeholder={s.facultyField} maxLength={120} />
+            )}
             <input className="onboarding-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={s.nameField} maxLength={80} />
-            <button type="button" className="onboarding-primary" disabled={!role || busy} onClick={start}>{s.start}</button>
+            <button type="button" className="onboarding-primary" disabled={!role || busy || (uni.faculties?.length > 0 && !faculty)} onClick={start}>{s.start}</button>
           </>
         )}
 

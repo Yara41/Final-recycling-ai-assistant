@@ -32,7 +32,10 @@ export const searchKnowledge: Tool = {
     }),
 };
 
-type Location = { id: string; name: string; kind: string; materials: string[]; lat: number | null; lng: number | null };
+type Location = {
+  id: string; name: string; kind: string; materials: string[]; floor: string | null; status: string | null;
+  lat: number | null; lng: number | null;
+};
 
 export const findDropOff: Tool = {
   name: "find_drop_off",
@@ -40,7 +43,7 @@ export const findDropOff: Tool = {
   declaration: {
     name: "find_drop_off",
     description:
-      "Find where on campus to take a material (e.g. hazardous for batteries and e-waste, glass) or list bin stations. Also returns location ids for other tools.",
+      "Find where on campus to take a material (e.g. hazardous for batteries and e-waste, glass) or list the sorting stations with their floor and status. Also returns location ids for other tools.",
     parameters: {
       type: "OBJECT",
       properties: { material: { type: "STRING", description: "plastic | paper | metal | glass | organic | hazardous | general | any" } },
@@ -50,7 +53,7 @@ export const findDropOff: Tool = {
   run: (args, ctx) =>
     guarded(async () => {
       const material = str(args.material, 30).toLowerCase() || "any";
-      const all = await restGet<Location[]>(ctx.jwt, "locations?select=id,name,kind,materials,lat,lng&order=name");
+      const all = await restGet<Location[]>(ctx.jwt, "locations?select=id,name,kind,materials,floor,status,lat,lng&order=name");
       const hits = material === "any" ? all : all.filter((l) => l.materials.includes(material));
       return {
         ok: true,
@@ -60,7 +63,7 @@ export const findDropOff: Tool = {
           title: hits.length
             ? t(ctx, `عدد الأماكن المناسبة: ${hits.length}`, `${hits.length} matching places`)
             : t(ctx, "لا يوجد مكان مسجّل لهذه المادة", "No place registered for this material"),
-          detail: hits.slice(0, 3).map((h) => h.name).join(" • "),
+          detail: hits.slice(0, 3).map((h) => (h.floor ? `${h.name} (${h.floor})` : h.name)).join(" • "),
           data: hits,
         },
       };
