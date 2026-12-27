@@ -8,7 +8,7 @@ after(async () => { await browser?.close(); server?.kill(); });
 
 async function openAgent(backend, opts) {
   const app = await openApp(browser, backend, opts);
-  await app.page.getByRole('button', { name: /start with the agent/i }).first().click();
+  await app.page.locator('.topbar nav').getByRole('button', { name: 'Agent', exact: true }).click();
   return app;
 }
 
@@ -83,7 +83,7 @@ test('a photo is resized and sent as JPEG', async () => {
 test('the "agent is working" text stays on one line (Arabic, RTL)', async () => {
   const { page, context } = await openApp(browser, { profile: profile() }, { lang: 'ar' });
   await page.setViewportSize({ width: 1530, height: 800 });
-  await page.getByRole('button', { name: /ابدأ مع الوكيل/ }).first().click();
+  await page.locator('.topbar nav').getByRole('button', { name: 'الوكيل', exact: true }).click();
   await page.route('**/functions/v1/agent', async (route) => {
     await new Promise((r) => setTimeout(r, 1500));
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: 'تمام', actions: [], conversationId: 'c1' }) });
@@ -152,7 +152,7 @@ test('on a 360px phone in Arabic the expanded chat never scrolls sideways', asyn
     agent: () => [200, { reply: long, conversationId: 'c1', actions: [{ kind: 'logged', title: 'سجّلت 1 × عبوة بلاستيك طويلة الاسم جداً جداً', detail: long.slice(0, 200), points: 10 }] }],
   }, { lang: 'ar' });
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.getByRole('button', { name: /ابدأ مع الوكيل/ }).first().click();
+  await page.locator('.topbar nav').getByRole('button', { name: 'الوكيل', exact: true }).click();
   await page.getByPlaceholder(/رسالتك/).fill('رميت عبوة');
   await page.getByRole('button', { name: 'إرسال', exact: true }).click();
   await page.locator('.action-card').waitFor();
@@ -199,29 +199,40 @@ async function send(page, text) {
   await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
-test('a logged card flies the item into its bin and shows +10', async () => {
+const model = (page) => page.locator('.agent-faculty .faculty-model canvas').waitFor({ timeout: 60000 });
+
+test('the faculty model is behind the chat, on the plaza station', async () => {
+  const { page, context } = await openAgent({ profile: profile() }, live);
+  await model(page);
+  await page.locator('.agent-faculty .model-label', { hasText: 'الساحة أمام المدخل' }).waitFor();
+  assert.equal(await page.locator('.agent-faculty .model-room').count(), 0, 'no room names behind the chat');
+  await context.close();
+});
+
+test('a logged card shows +10 over the station', async () => {
   const { page, context } = await openAgent({ profile: profile(), agent: reply([{ kind: 'logged', title: 'Logged 1 × Bottle', bin: 'plastic', points: 10 }]) }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
+  await model(page);
   await send(page, 'bottle');
-  await page.locator('.agent-tag.plus').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.agent-tag.plus').textContent(), '+10');
+  await page.locator('.model-badge.plus').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('.model-badge.plus').textContent(), '+10');
+  assert.equal(await page.locator('.model-badge.plus').getAttribute('dir'), 'ltr', '+10 keeps its order in Arabic');
   await context.close();
 });
 
 test('a logged card for an unknown bin still shows +10', async () => {
   const { page, context } = await openAgent({ profile: profile(), agent: reply([{ kind: 'logged', title: 'Logged', bin: 'glass', points: 10 }]) }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
+  await model(page);
   await send(page, 'jar');
-  await page.locator('.agent-tag.plus').waitFor({ state: 'visible' });
+  await page.locator('.model-badge.plus').waitFor({ state: 'attached' });
   await context.close();
 });
 
-test('a report card turns the camera to the full bin and tags it', async () => {
+test('a report card shows a notice over the station', async () => {
   const { page, context } = await openAgent({ profile: profile(), agent: reply([{ kind: 'report', title: 'Report sent to facilities', location_id: 'l1' }]) }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
+  await model(page);
   await send(page, 'the bin is full');
-  await page.locator('.agent-tag.warn').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.agent-tag.warn').textContent(), 'Report sent ✓');
+  await page.locator('.model-badge.warn').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('.model-badge.warn').textContent(), 'Report sent ✓');
   await context.close();
 });
 
@@ -233,33 +244,61 @@ test('the camera button opens the photo picker', async () => {
   await context.close();
 });
 
-test('an open report shows the overflowing bin as soon as the campus loads', async () => {
-  const { page, context } = await openAgent({ profile: profile() }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
-  await page.locator('.campus-agent .scene-wrap[data-report="true"]').waitFor();
-  await context.close();
-});
-
-test('a campus with no open report shows no overflowing bin', async () => {
-  const quiet = { university: { id: 'u', name: 'U', bins: [] }, locations: [], faculties: [], events_7d: [], open_reports: [] };
-  const { page, context } = await openAgent({ profile: profile(), snapshot: quiet }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
-  await page.waitForTimeout(500);
-  assert.equal(await page.locator('.campus-agent .scene-wrap').getAttribute('data-report'), 'false');
-  await context.close();
-});
-
 test('a quick second reply does not leave the report tag stuck', async () => {
   let n = 0;
   const agent = () => (++n === 1
     ? [200, { reply: 'Reported.', conversationId: 'c1', actions: [{ kind: 'report', title: 'Report sent', location_id: 'l1' }] }]
     : [200, { reply: 'Here you go.', conversationId: 'c1', actions: [{ kind: 'knowledge', title: 'Checked the guide' }] }]);
   const { page, context } = await openAgent({ profile: profile(), agent }, live);
-  await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 60000 });
+  await model(page);
   await send(page, 'the bin is full');
-  await page.locator('.agent-tag.warn').waitFor({ state: 'visible' });
+  await page.locator('.model-badge.warn').waitFor({ state: 'attached' });
   await send(page, 'thanks');
   await page.getByText('Here you go.').waitFor();
-  await page.locator('.agent-tag.warn').waitFor({ state: 'hidden', timeout: 12000 });
+  await page.locator('.model-badge.warn').waitFor({ state: 'detached', timeout: 12000 });
+  await context.close();
+});
+
+test('a station QR code opens the agent at that station, and the agent gets the station', async () => {
+  const { page, state, context } = await openApp(browser, { profile: profile(), agent: () => [200, { reply: 'تمام.', conversationId: 'c1', actions: [] }] }, { lang: 'ar', query: '?s=zujdemo-entrance' });
+  await page.getByText('أنت عند محطة: المدخل الرئيسي').waitFor();
+  assert.equal(state.scanToken, 'zujdemo-entrance');
+  assert.ok(!new URL(page.url()).searchParams.has('s'), 'the code is removed from the address bar');
+  await page.getByPlaceholder(/رسالتك/).fill('أين أضع العبوة؟');
+  await page.getByRole('button', { name: 'إرسال', exact: true }).click();
+  await page.getByText('تمام.').waitFor();
+  assert.equal(state.agentCalls.at(-1).stationId, '00000000-0000-4000-8000-0000000d0101');
+  await context.close();
+});
+
+test('a proposed station says it gives no full points yet', async () => {
+  const proposed = [{ id: '00000000-0000-4000-8000-0000000d0103', name: 'مختبرات الحاسوب', floor: 'الطابق الأول', status: 'proposed', materials: ['paper'] }];
+  const { page, context } = await openApp(browser, { profile: profile(), stations: proposed }, { lang: 'ar', query: '?s=zujdemo-labs' });
+  await page.getByText(/موقع مقترح لم تُوضع فيه الحاويات بعد/).waitFor();
+  await context.close();
+});
+
+test('an unknown station code is reported instead of failing silently', async () => {
+  const { page, state, context } = await openApp(browser, { profile: profile(), scanError: true, agent: () => [200, { reply: 'تمام.', conversationId: 'c1', actions: [] }] }, { lang: 'ar', query: '?s=old-code-123' });
+  await page.getByRole('alert').getByText(/لم نتعرّف على رمز المحطة/).waitFor();
+  await page.getByPlaceholder(/رسالتك/).fill('مرحبا');
+  await page.getByRole('button', { name: 'إرسال', exact: true }).click();
+  await page.getByText('تمام.').waitFor();
+  assert.equal(state.agentCalls.at(-1).stationId ?? null, null, 'no station is sent after a failed scan');
+  await context.close();
+});
+
+test('joining lists the real university first, marks the demo copy and hides the old demo', async () => {
+  const universities = [
+    { id: '00000000-0000-4000-8000-000000000001', name: 'EcoWaste Demo University', public_demo: true },
+    { id: '00000000-0000-4000-8000-0000000000d1', name: 'جامعة الزيتونة – نسخة العرض', public_demo: true },
+    { id: '00000000-0000-4000-8000-0000000000a1', name: 'جامعة الزيتونة الأردنية', public_demo: false },
+  ];
+  const { page, context } = await openApp(browser, { profile: null, universities }, { lang: 'ar' });
+  await page.locator('.topbar nav').getByRole('button', { name: 'الوكيل', exact: true }).click();
+  const list = page.locator('.choice-list .choice');
+  await list.first().waitFor();
+  assert.deepEqual(await list.allInnerTexts(), ['جامعة الزيتونة الأردنية', 'جامعة الزيتونة – نسخة العرض\nنسخة تجريبية']);
+  await page.getByText(/النسخة التجريبية للعرض والتجربة فقط/).waitFor();
   await context.close();
 });

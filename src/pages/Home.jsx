@@ -1,118 +1,164 @@
 import React from 'react';
-import Campus from '../campus/Campus.jsx';
-import { SHOTS, layoutFor, shotAt } from '../campus/camera.js';
-import { text } from '../campus/text.js';
+import { X } from 'lucide-react';
 import { copy } from './copy.js';
-import './pages.css';
+import { tourUrl } from '../lib/stations.js';
+import { detectDevice, shouldUse3D } from '../campus/gate.js';
+import { LEVELS, askAbout } from '../model/stationsLayout.js';
+import { useFacultyStations } from '../model/useFacultyStations.js';
+import './home3d.css';
 
 export const DEMO_UNI = '00000000-0000-4000-8000-000000000001';
+const FacultyModel = React.lazy(() => import('../model/FacultyModel.jsx'));
+const BIN_COLORS = { paper: '#16a34a', plastic: '#2563eb', metal: '#ca8a04', general: '#6b7280' };
+// Until the visitor takes over, the model shows outside, then the ground floor, then the first floor.
+const TOUR = ['out', 0, 1];
+const TOUR_MS = 7000;
+const viewOfLevel = (level) => (level < 0 ? 'out' : level);
 
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
-// How much screen n is in view: 1 when centred, 0 one screen away.
-const near = (p, n) => clamp01(1 - Math.abs(p - n));
-// Scroll progress in screens (0..4).
-const progress = () => Math.min(4, Math.max(0, window.scrollY / window.innerHeight));
+// ?3d=1 forces the live model (tests, demos), ?3d=0 the still photo. Reduced motion also keeps it still.
+function want3D() {
+  try {
+    const force = new URLSearchParams(window.location.search).get('3d');
+    if (force === '1') return true;
+    if (force === '0') return false;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    return shouldUse3D(detectDevice());
+  } catch {
+    return false;
+  }
+}
 
-// The landing page: five screens, each one idea, while the camera moves over the demo campus.
-export default function Home({ lang, onStart, onPlay }) {
+class ModelBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+function Still({ alt }) {
+  return (
+    <div className="home3d-still">
+      <picture>
+        <source media="(max-width: 640px) and (orientation: portrait)" srcSet="/faculty/front-phone.webp" />
+        <img src="/faculty/front-wide.webp" alt={alt} />
+      </picture>
+    </div>
+  );
+}
+
+// The landing page is the Faculty of Business itself: a 3D model that turns slowly, shows the plaza outside
+// and each floor cut open like the tour's dollhouse view, with the sorting stations in place. A station's
+// card links to the AI agent and to the virtual tour.
+export default function Home({ lang, onAsk }) {
   const c = copy(lang).home;
-  const t = text(lang);
-  const [screen, setScreen] = React.useState(0);
-  const [api, setApi] = React.useState(null);
-  const [layout, setLayout] = React.useState(() => layoutFor(window.innerWidth));
-  const plus = React.useRef(null);
-  const warn = React.useRef(null);
-  const card = React.useRef(null);
-  const result = React.useRef(null);
-  const layoutRef = React.useRef(layout);
-  React.useEffect(() => { layoutRef.current = layout; }, [layout]);
-
+  const stations = useFacultyStations();
+  const [live] = React.useState(want3D);
+  const [view, setView] = React.useState('out');
+  const [selected, setSelected] = React.useState(null);
+  const touched = React.useRef(false);
+  const current = stations.find((s) => s.id === selected) ?? null;
+  // Wide screens: the title card takes one side (the right in Arabic), so the model is centred on the other.
+  // Phones: the station card is a sheet at the bottom, so the picture moves up while it is open.
+  const [screen, setScreen] = React.useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   React.useEffect(() => {
-    const onResize = () => setLayout(layoutFor(window.innerWidth));
-    window.addEventListener('resize', onResize);
-    // Each swipe lands on one screen (CSS scroll snap, home page only).
-    document.documentElement.classList.add('snap-home');
-    return () => { window.removeEventListener('resize', onResize); document.documentElement.classList.remove('snap-home'); };
+    const on = () => setScreen({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
   }, []);
+  const shift = screen.w > 1000
+    ? [current ? 0 : (lang === 'en' ? -1 : 1) * 200, 0]
+    : screen.w <= 700 && current ? [0, Math.round(screen.h * 0.2)] : [0, 0];
 
-  // The camera reads the scroll position every frame; the scene eases toward it (one ease, no lag build-up).
-  const track = React.useCallback(() => shotAt(SHOTS[layoutRef.current].home, progress()), []);
-
-  // One loop places the cards and tags and drives the bottle and the report bin. No React render per frame.
   React.useEffect(() => {
-    let raf = 0, last = -1;
-    const place = (el, at, show) => {
-      if (!el) return;
-      if (!api || !show) { el.style.visibility = 'hidden'; return; }
-      const s = api.project(at);
-      el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -100%)`;
-      el.style.visibility = s.visible ? 'visible' : 'hidden';
-    };
-    const tick = () => {
-      const p = progress();
-      const n = Math.round(p);
-      if (n !== last) { last = n; setScreen(n); }
-      const snap = clamp01((near(p, 1) - 0.35) / 0.65);
-      if (card.current) {
-        card.current.style.opacity = snap.toFixed(3);
-        card.current.style.visibility = snap > 0 ? 'visible' : 'hidden';
-        card.current.style.transform = `translate(-50%, -50%) scale(${(0.92 + snap * 0.08).toFixed(3)})`;
-      }
-      if (result.current) result.current.style.opacity = clamp01((p - 0.85) / 0.15).toFixed(3);
-      if (api) {
-        const ids = api.binIds();
-        const bin = ids.includes('plastic') ? 'plastic' : ids[0];
-        const f = clamp01((p - 1.3) / 0.5);
-        api.flight(bin, p > 1.25 && p < 2.5 && f < 1 ? f : null, layoutRef.current === 'phone' ? [2.5, 3.5, 9] : [4, 3.5, 9]);
-        api.setReport(p > 2.5);
-        const top = api.binTop(bin);
-        place(plus.current, [top[0], top[1] + 1.3, top[2]], p > 1.8 && p < 2.45);
-        place(warn.current, api.reportTop(), near(p, 3) > 0.5);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [api]);
+    if (!live) return undefined;
+    let i = 0;
+    const t = setInterval(() => {
+      if (touched.current) { clearInterval(t); return; }
+      i = (i + 1) % TOUR.length;
+      setView(TOUR[i]);
+    }, TOUR_MS);
+    return () => clearInterval(t);
+  }, [live]);
 
-  // Numbers such as +10 keep their order inside Arabic text.
-  const title = (tt, level) => React.createElement(level === 1 ? 'h1' : 'h2', null, tt[0], <em dir={/^[+\d]/.test(tt[1]) ? 'ltr' : undefined}>{tt[1]}</em>, tt[2]);
+  const choose = (id) => {
+    setSelected(id);
+    const s = stations.find((x) => x.id === id);
+    if (s) { touched.current = true; setView(viewOfLevel(s.level)); }
+  };
+  const show = (v) => { touched.current = true; setSelected(null); setView(v); };
+  // Phones list only the stations of the current view, so the list stays one short row.
+  const phone = screen.w <= 700 && live;
+  const byLevel = LEVELS.filter((level) => !phone || viewOfLevel(level) === view)
+    .map((level) => ({ level, list: stations.filter((s) => s.level === level) }));
+  const materials = (s) => [...new Set([...(s.materials?.length ? s.materials : ['paper', 'plastic', 'metal']), 'general'])];
 
   return (
-    <main className="home" data-screen={screen}>
-      <div className="home-campus">
-        <Campus universityId={DEMO_UNI} lang={lang} track={track} onApi={setApi} />
+    <main className="home3d" data-view={String(view)} data-renderer={live ? '3d' : 'still'} data-card={current ? 'true' : undefined}>
+      <div className="home3d-stage">
+        {live ? (
+          <ModelBoundary fallback={<Still alt={c.photoAlt} />}>
+            <React.Suspense fallback={<Still alt={c.photoAlt} />}>
+              <FacultyModel stations={stations} selected={selected} view={view} onSelect={choose} onInteract={() => { touched.current = true; }} lang={lang} shift={shift} />
+            </React.Suspense>
+          </ModelBoundary>
+        ) : <Still alt={c.photoAlt} />}
       </div>
-      <div className="home-scrim" aria-hidden="true" />
-      <div className="story-tags" aria-hidden="true">
-        <span ref={plus} className="story-tag plus" style={{ visibility: 'hidden' }}>+10</span>
-        <span ref={warn} className="story-tag warn" style={{ visibility: 'hidden' }}>{t.reportSent}</span>
-      </div>
-      <div ref={card} className="snap-card" aria-hidden="true" style={{ opacity: 0, visibility: 'hidden' }}>
-        <img src="/items/bottle.webp" alt="" />
-        <i className="c1" /><i className="c2" /><i className="c3" /><i className="c4" />
-        <span className="scan" />
-        <span ref={result} className="result" style={{ opacity: 0 }}><b />{c.scan}</span>
-      </div>
-      <nav className="rail" aria-hidden="true">{c.screens.map((s, i) => <i key={s.kicker} className={i === screen ? 'on' : undefined} />)}</nav>
 
-      {c.screens.map((s, i) => (
-        <section className={`screen${i === screen ? ' active' : ''}`} data-screen={i} key={s.kicker}>
-          <div className="screen-text">
-            <span className="kicker">{s.kicker}</span>
-            {title(s.title, i === 0 ? 1 : 2)}
-            {s.text && <p>{s.text}</p>}
-            {s.cta && (
-              <div className="screen-cta">
-                <button type="button" className="btn btn-primary" onClick={onStart}>{s.cta[0]}</button>
-                {s.cta[1] && <button type="button" className="btn btn-ghost" onClick={onPlay}>{s.cta[1]}</button>}
-              </div>
-            )}
-            {s.hint && <span className="hint"><i />{s.hint}</span>}
+      <section className="home3d-panel">
+        <span className="kicker">{c.kicker}</span>
+        <h1>{c.title}</h1>
+        <p>{c.text}</p>
+        {live && (
+          <div className="home3d-views" role="group" aria-label={c.viewLabel}>
+            {TOUR.map((v) => (
+              <button key={String(v)} type="button" className={`btn ${view === v ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={view === v} onClick={() => show(v)}>
+                {c.views[String(v)]}
+              </button>
+            ))}
           </div>
-        </section>
-      ))}
-      <footer className="site-footer">{c.footer}</footer>
+        )}
+        <button type="button" className="btn btn-primary home3d-cta" onClick={() => onAsk?.('')}>{c.cta}</button>
+      </section>
+
+      {!current && (
+        <nav className="home3d-stations" aria-label={c.stationsLabel}>
+          {byLevel.map(({ level, list }) => list.length > 0 && (
+            <div key={level} className="home3d-floor">
+              <span className="home3d-floor-name">{c.floors[level]}</span>
+              <div className="home3d-floor-list">
+                {list.map((s) => (
+                  <button key={s.id} type="button" className="home3d-station" onClick={() => choose(s.id)}>♻ {s.name}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {live && <p className="home3d-hint">{c.hint}</p>}
+        </nav>
+      )}
+
+      {current && (
+        <aside className="home3d-card" aria-labelledby="station-title">
+          <header>
+            <div>
+              <span className={`home3d-status ${current.status === 'active' ? 'active' : 'proposed'}`}>{current.status === 'active' ? c.active : c.proposed}</span>
+              <h2 id="station-title">{current.name}</h2>
+              <p className="home3d-floor-name">{current.floor ?? c.floors[current.level]}</p>
+            </div>
+            <button type="button" className="home3d-close" aria-label={c.close} onClick={() => choose(null)}><X size={20} aria-hidden="true" /></button>
+          </header>
+          <h3>{c.binsTitle}</h3>
+          <ul className="home3d-bins">
+            {materials(current).map((m) => (
+              <li key={m}><i style={{ background: BIN_COLORS[m] ?? '#6b7280' }} aria-hidden="true" /><b>{c.bins[m] ?? m}</b><span>{c.binHints[m] ?? ''}</span></li>
+            ))}
+          </ul>
+          <div className="home3d-actions">
+            <button type="button" className="btn btn-primary" onClick={() => onAsk?.(askAbout(current, lang))}>{c.ask}</button>
+            <a className="btn btn-ghost" href={tourUrl(current)} target="_blank" rel="noopener noreferrer">{c.tour}</a>
+          </div>
+        </aside>
+      )}
+
+      <footer className="home3d-foot">{c.demoNote} · {c.footer}</footer>
     </main>
   );
 }

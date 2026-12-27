@@ -34,3 +34,12 @@ test('sendAgentMessage sends image and mimeType when a photo is attached', async
   assert.equal(body.image, 'AAAA');
   assert.equal(body.mimeType, 'image/jpeg');
 });
+
+test('sendAgentMessage sends the scanned station when there is one', async () => {
+  let body;
+  const fetchImpl = async (_url, init) => { body = JSON.parse(init.body); return new Response('{"reply":"ok"}', { status: 200 }); };
+  await sendAgentMessage({ message: 'hi', lang: 'ar', stationId: 'st-1' }, { client, fetchImpl, ...cfg });
+  assert.equal(body.stationId, 'st-1');
+  await sendAgentMessage({ message: 'hi', lang: 'ar' }, { client, fetchImpl, ...cfg });
+  assert.equal('stationId' in body, false);
+});

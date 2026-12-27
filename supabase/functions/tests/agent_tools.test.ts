@@ -38,6 +38,8 @@ const UNI: University = {
 };
 const LOC = "00000000-0000-4000-8000-000000000101";
 const IMG = { data: btoa("x".repeat(300)), mimeType: "image/jpeg" };
+// What classify_item records when it has seen a plastic bottle in this turn's photo.
+const SEEN = { is_waste: true, category: "plastic", confidence: 0.9, item: "Bottle" };
 
 function ctx(over: Partial<ToolContext> = {}): ToolContext {
   return { userId: "u1", role: "student", jwt: "user-jwt", lang: "ar", university: UNI, conversationId: null, ...over };
@@ -214,7 +216,7 @@ Deno.test("analyze_trends returns exactly three recommendations", async () => {
 Deno.test("log_recycling with a photo sends the photo's SHA-256 as p_image_hash", async () => {
   setEnv();
   mockFetch(() => ok({ event_id: "e1", correct_bin: true, points: 10, verification: "photo", est_kg: 0.025, est_co2e_kg: 0.025, correct_bins: ["plastic"] }));
-  await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" }, ctx({ image: IMG }));
+  await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" }, ctx({ image: IMG, photoCheck: SEEN }));
   const expected = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(IMG.data))))
     .map((b) => b.toString(16).padStart(2, "0")).join("");
   assert.equal(calls[0].body.p_image_hash, expected);
@@ -235,7 +237,109 @@ Deno.test("a self-reported item gets no points and the card asks for a photo", a
 Deno.test("a reused photo surfaces as duplicate_photo", async () => {
   setEnv();
   mockFetch(() => new Response(JSON.stringify({ code: "P0001", message: "duplicate_photo" }), { status: 400 }));
-  const r = await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" }, ctx({ image: IMG }));
+  const r = await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" }, ctx({ image: IMG, photoCheck: SEEN }));
   assert.deepEqual([r.ok, r.error], [false, "duplicate_photo"]);
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("log_recycling uses the station from context", async () => {
+  setEnv();
+  mockFetch(() => ok({ event_id: "e1", correct_bin: true, points: 10, verification: "station", est_kg: 0.03, est_co2e_kg: 0.03, correct_bins: ["plastic"] }));
+  const r = await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" },
+    ctx({ image: IMG, photoCheck: SEEN, station: { id: LOC, name: "Entrance" } }));
+  assert.equal(r.ok, true);
+  assert.equal(calls[0].body.p_location, LOC);
+  assert.equal(r.card!.location_id, LOC);
+  assert.match(r.card!.detail!, /موثّق عند المحطة/);
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("photo without a station scan explains half points where stations are used", async () => {
+  setEnv();
+  mockFetch(() => ok({ event_id: "e1", correct_bin: true, points: 5, verification: "photo", est_kg: 0.03, est_co2e_kg: 0.03, correct_bins: ["plastic"] }));
+  const pilot = { ...UNI, station_scans_enabled: true };
+  const r = await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" }, ctx({ image: IMG, photoCheck: SEEN, university: pilot }));
+  assert.match(r.card!.detail!, /امسح رمز المحطة/);
+  const en = await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" }, ctx({ image: IMG, photoCheck: SEEN, university: pilot, lang: "en" }));
+  assert.match(en.card!.detail!, /scan the station/i);
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("find_drop_off gives each sorting station's floor, so the agent can say where it is", async () => {
+  setEnv();
+  mockFetch((url) => {
+    if (url.includes("/rest/v1/locations")) {
+      return ok([
+        { id: "s1", name: "الكافتيريا", kind: "bin_station", materials: ["paper", "plastic", "metal"], floor: "الطابق الأرضي", status: "active", lat: null, lng: null },
+        { id: "s2", name: "مكتبة الكلية", kind: "bin_station", materials: ["paper"], floor: "الطابق الأول", status: "active", lat: null, lng: null },
+      ]);
+    }
+    return new Response("{}", { status: 404 });
+  });
+  const r = await runTool("find_drop_off", { material: "any" }, ctx());
+  const q = decodeURIComponent(calls[0].url);
+  assert.match(q, /select=[^&]*floor/);
+  assert.match(q, /select=[^&]*status/);
+  assert.equal(r.ok, true);
+  assert.match(r.card?.detail ?? "", /الكافتيريا \(الطابق الأرضي\)/);
+  assert.equal((r.data as any[])[1].floor, "الطابق الأول");
+  globalThis.fetch = realFetch;
+});
+
+// A photo earns points only when the vision model saw a waste item in it: the photo must back the claim.
+const loggedOk = { event_id: "e1", correct_bin: true, points: 10, verification: "photo", est_kg: 0.03, est_co2e_kg: 0.05, correct_bins: ["plastic"] };
+function photoRouter(vision: Record<string, unknown>) {
+  return (url: string) => {
+    if (url.includes("generateContent")) return geminiJson(vision);
+    if (url.includes("rpc/log_recycling_event")) return ok(loggedOk);
+    return new Response("{}", { status: 404 });
+  };
+}
+
+Deno.test("log_recycling with a photo checks the photo first and logs the category the photo shows", async () => {
+  setEnv();
+  mockFetch(photoRouter({ is_waste: true, item: "Water bottle", category: "plastic", recyclable: true, tip: "", confidence: 0.9, bin: "plastic" }));
+  const r = await runTool("log_recycling", { item: "Bottle", category: "general", bin: "plastic" }, ctx({ image: IMG }));
+  assert.equal(r.ok, true);
+  const rpc = calls.find((c) => c.url.includes("rpc/log_recycling_event"))!;
+  assert.equal(rpc.body.p_category, "plastic", "the photo's category wins over the claim");
+  assert.ok(rpc.body.p_image_hash, "a verified photo keeps its fingerprint");
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("a photo that shows no waste (or is unclear) is logged without photo points", async () => {
+  for (const vision of [
+    { is_waste: false, item: "Selfie", category: "general", recyclable: false, tip: "", confidence: 0.9, bin: "general" },
+    { is_waste: true, item: "Blurry thing", category: "plastic", recyclable: true, tip: "", confidence: 0.2, bin: "plastic" },
+  ]) {
+    setEnv();
+    mockFetch(photoRouter(vision));
+    const r = await runTool("log_recycling", { item: "Bottle", category: "plastic", bin: "plastic" }, ctx({ image: IMG }));
+    assert.equal(r.ok, true);
+    const rpc = calls.find((c) => c.url.includes("rpc/log_recycling_event"))!;
+    assert.equal(rpc.body.p_image_hash, null, "no photo points for this photo");
+    assert.equal(rpc.body.p_source, "chat");
+    assert.match(r.card!.detail ?? "", /الصورة/);
+  }
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("classify_item then log_recycling in one turn uses one vision call", async () => {
+  setEnv();
+  mockFetch(photoRouter({ is_waste: true, item: "Can", category: "metal", recyclable: true, tip: "", confidence: 0.95, bin: "plastic" }));
+  const c = ctx({ image: IMG });
+  await runTool("classify_item", {}, c);
+  await runTool("log_recycling", { item: "Can", category: "metal", bin: "plastic" }, c);
+  assert.equal(calls.filter((x) => x.url.includes("generateContent")).length, 1);
+  globalThis.fetch = realFetch;
+});
+
+Deno.test("one photo counts for at most 10 items", async () => {
+  setEnv();
+  mockFetch(photoRouter({ is_waste: true, item: "Paper", category: "paper", recyclable: true, tip: "", confidence: 0.9, bin: "plastic" }));
+  const r = await runTool("log_recycling", { item: "Paper", category: "paper", bin: "plastic", quantity: 30 }, ctx({ image: IMG }));
+  assert.equal(r.ok, false);
+  assert.equal(r.error, "too_many_for_one_photo");
+  assert.ok(!calls.some((c) => c.url.includes("rpc/log_recycling_event")));
   globalThis.fetch = realFetch;
 });

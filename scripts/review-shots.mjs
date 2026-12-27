@@ -18,15 +18,13 @@ try {
     for (const [size, viewport] of Object.entries(SIZES)) {
       const opts = { lang: 'ar', query: `?3d=1&sky=${phase}`, snap: true, reducedMotion: 'no-preference', viewport };
       let { page, context } = await openApp(browser, { profile: profile(), agent, impact: { points: 120 } }, opts);
-      await page.locator('.scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
-      for (let s = 0; s < 5; s++) {
-        await page.evaluate((s) => window.scrollTo(0, s * innerHeight), s);
-        await page.waitForFunction((s) => document.querySelector('.home').dataset.screen === String(s), s);
-        await page.waitForTimeout(1500);
-        await shot(page, `${phase}-${size}-home${s}`);
-      }
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.getByRole('button', { name: /ابدأ مع الوكيل/ }).first().click();
+      await page.locator('.faculty-model canvas').waitFor({ timeout: 120000 });
+      await page.waitForTimeout(2000);
+      await shot(page, `${phase}-${size}-home0`);
+      await page.getByRole('button', { name: 'داخل الطوابق' }).click();
+      await page.waitForTimeout(2200);
+      await shot(page, `${phase}-${size}-home1`);
+      await page.getByRole('button', { name: 'الوكيل', exact: true }).click();
       await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
       await page.waitForTimeout(1200);
       await shot(page, `${phase}-${size}-agent`);
@@ -38,6 +36,7 @@ try {
 
       ({ page, context } = await openApp(browser, {}, opts));
       await page.getByRole('navigation').getByRole('button', { name: 'لعبة الفرز' }).click();
+      await page.getByRole('button', { name: 'تدريب' }).click();
       await page.locator('.game .scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
       await page.waitForTimeout(1200);
       await shot(page, `${phase}-${size}-game`);

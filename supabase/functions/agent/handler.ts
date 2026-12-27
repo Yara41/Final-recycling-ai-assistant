@@ -8,7 +8,7 @@ import { guard, HttpError, json, rateLimit } from "../_shared/security.ts";
 import { getUser, restGet, serviceRpc } from "../_shared/supabase.ts";
 import { runAgent } from "./loop.ts";
 import { isUuid, MAX_IMAGE_BASE64_CHARS } from "./tools/util.ts";
-import type { ActionCard, Role, ToolContext, University } from "./types.ts";
+import type { ActionCard, AnyRole, Role, ToolContext, University } from "./types.ts";
 
 const MAX_MESSAGE_CHARS = 1000;
 const HISTORY_MESSAGES = 12;
@@ -16,7 +16,7 @@ const USER_LIMIT = 30;
 const USER_WINDOW_MS = 10 * 60_000;
 const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 
-type ProfileRow = { role: Role; faculty: string | null; university_id: string; universities: University };
+type ProfileRow = { role: AnyRole; faculty: string | null; university_id: string; universities: University };
 
 // Lets the model remember what it did in earlier turns (places, items), not only what it said.
 function withActions(text: string, actions: ActionCard[] | undefined): string {
@@ -60,10 +60,23 @@ export async function handleAgent(req: Request): Promise<Response> {
 
     const [profile] = await restGet<ProfileRow[]>(
       jwt,
-      `profiles?select=role,faculty,university_id,universities(id,name,country,bins,sorting_rules,points_per_item,default_language)&user_id=eq.${user.id}`,
+      `profiles?select=role,faculty,university_id,universities(id,name,country,bins,sorting_rules,points_per_item,default_language,station_scans_enabled)&user_id=eq.${user.id}`,
     );
     if (!profile?.universities) {
       return json({ error: "Choose your university first.", code: "needs_onboarding" }, 409, cors);
+    }
+    if (profile.role === "provider") {
+      return json({ error: "Company accounts use the company portal.", code: "insufficient_privilege" }, 403, cors);
+    }
+
+    // The station whose QR code the user scanned (read with the user's token: only their university's).
+    let station: { id: string; name: string } | undefined;
+    if (body.stationId !== undefined && body.stationId !== null) {
+      if (!isUuid(body.stationId)) return json({ error: "Unknown station", code: "bad_station" }, 400, cors);
+      const [row] = await restGet<{ id: string; name: string }[]>(
+        jwt, `locations?select=id,name&kind=eq.bin_station&id=eq.${body.stationId}`,
+      );
+      if (row) station = { id: row.id, name: row.name };
     }
 
     const wait = rateLimit(`agent-user:${user.id}`, USER_LIMIT, USER_WINDOW_MS);
@@ -87,12 +100,13 @@ export async function handleAgent(req: Request): Promise<Response> {
 
     const ctx: ToolContext = {
       userId: user.id,
-      role: profile.role,
+      role: profile.role as Role,
       jwt,
       lang,
       university: profile.universities,
       conversationId,
       image,
+      station,
     };
     const result = await runAgent({ ctx, history, message, hasImage: Boolean(image) });
 
