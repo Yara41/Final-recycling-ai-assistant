@@ -72,10 +72,10 @@ test('request_pickup: what each kind of station list does', async () => {
     where university_id = $2 and kind = 'bin_station' and status = 'active') active from pickup_requests where id = $1`, [all.id, DEMO_UNI]);
   assert.equal(stored.n, stored.active);
 
-  // An empty array is accepted as it is (no stations named); unchanged by this migration.
+  // An empty array is rejected (20261227130000_pickup_station_lists.sql), with nothing written.
   ({ db } = await fresh());
-  const empty = await ask(db, []);
-  assert.equal((await one(db, 'select cardinality(station_ids) n from pickup_requests where id = $1', [empty.id])).n, 0);
+  await assert.rejects(ask(db, []), /empty_station_list/);
+  assert.equal(await count(db), 0);
 
   // A NULL element, an unknown id, another university's station, a drop-off point: rejected, nothing written.
   for (const pick of [() => [LOC_ENG, null], () => ['70000000-0000-4000-8000-0000000000ff'], (x) => [x.other], (x) => [x.dropOff]]) {

@@ -22,9 +22,12 @@ export const PICKUPS = 'supabase/migrations/20261221120300_pickups.sql';
 export const GAME = 'supabase/migrations/20261221120400_game_campaigns.sql';
 export const PILOT = [STATIONS, PROVIDER_ROLE, STAFF, PICKUPS, GAME, 'supabase/migrations/20261221120600_amman_date_search_path.sql',
   'supabase/migrations/20261221120700_review_fixes.sql',
-  'supabase/migrations/20261227120000_audit_fixes.sql'];
+  'supabase/migrations/20261227120000_audit_fixes.sql',
+  'supabase/migrations/20261227130000_pickup_station_lists.sql'];
 export const AUDIT = 'supabase/migrations/20261227120000_audit_fixes.sql';
 export const AUDIT_DOWN = 'supabase/rollback/20261227120000_audit_fixes_down.sql';
+export const PICKUP_RULE = 'supabase/migrations/20261227130000_pickup_station_lists.sql';
+export const PICKUP_RULE_DOWN = 'supabase/rollback/20261227130000_pickup_station_lists_down.sql';
 export const SEED = 'supabase/seed/demo_university.sql';
 export const ZUJ_SEED = 'supabase/seed/zuj.sql';
 export const ZUJ_DEMO_SEED = 'supabase/seed/zuj_demo.sql';
