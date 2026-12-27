@@ -18,7 +18,7 @@ const PHOTO_PLACEHOLDERS = ['[صورة]', '[photo]'];
 export async function loadMessages(conversationId, client = getSupabase()) {
   const { data, error } = await client
     .from('messages')
-    .select('id,role,content,actions')
+    .select('id,role,content,actions,created_at')
     .eq('conversation_id', conversationId)
     .order('id', { ascending: true })
     .limit(200);
@@ -32,6 +32,7 @@ export async function loadMessages(conversationId, client = getSupabase()) {
       role,
       text: photo ? '' : m.content,
       photo,
+      createdAt: m.created_at ?? null,
       actions: Array.isArray(m.actions) ? m.actions : [],
     };
   });

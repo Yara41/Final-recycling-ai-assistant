@@ -1,5 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+// A 2x2 red PNG for photo uploads.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANBAEBlCvx2wAAAABJRU5ErkJggg==', 'base64');
 import { launch, openApp, profile, startServer } from './harness.mjs';
 
 let server, browser;
@@ -318,5 +320,35 @@ test('a photo in a reopened conversation shows as a photo chip, not [صورة]',
   await page.getByText('هذا غلاف شوكولاتة.').waitFor();
   await page.locator('.chat-photo-chip').getByText('صورة مرسلة').waitFor();
   assert.equal(await page.getByText('[صورة]').count(), 0);
+  await context.close();
+});
+
+test('a photo sent on this device shows again when its conversation is reopened', async () => {
+  const now = () => new Date().toISOString();
+  const backend = {
+    profile: profile(),
+    agent: () => [200, { reply: 'هذا غلاف شوكولاتة.', conversationId: 'c7', actions: [] }],
+    conversations: [{ id: 'c7', title: 'غلاف شوكولاتة', updated_at: now() }],
+    messages: [],
+  };
+  const { page, context } = await openApp(browser, backend, { lang: 'ar' });
+  await page.locator('.topbar nav').getByRole('button', { name: 'الوكيل', exact: true }).click();
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'item.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByText('هذا غلاف شوكولاتة.').waitFor();
+  await page.waitForFunction(() => (localStorage.getItem('eco_chat_photos') ?? '').includes('c7'));
+  // What the server keeps: the placeholder, saved a moment later.
+  backend.messages = [
+    { id: 1, role: 'user', content: '[صورة]', actions: [], created_at: now() },
+    { id: 2, role: 'assistant', content: 'هذا غلاف شوكولاتة.', actions: [], created_at: now() },
+  ];
+  await page.reload();
+  await page.locator('.topbar nav').getByRole('button', { name: 'الوكيل', exact: true }).click();
+  await page.getByRole('button', { name: 'المحادثات', exact: true }).click();
+  await page.getByRole('button', { name: /غلاف شوكولاتة/ }).click();
+  await page.getByText('هذا غلاف شوكولاتة.').waitFor();
+  const img = page.locator('.user-message-text img.chat-msg-image');
+  await img.waitFor();
+  assert.ok(await img.evaluate((i) => i.complete && i.naturalWidth > 0), 'the photo is shown');
+  assert.equal(await page.locator('.chat-photo-chip').count(), 0);
   await context.close();
 });
