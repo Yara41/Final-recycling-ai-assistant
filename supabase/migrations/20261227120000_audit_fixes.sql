@@ -1,7 +1,8 @@
--- Fixes from the technical audit (December 2026). Additive: functions are replaced, no data changes.
---   1. The daily points cap follows the Amman day (it used to reset at UTC midnight, 02:00/03:00 in Amman).
+-- Fixes from the technical audit (December 2026). Two function bodies are replaced; no data, grants or policies change.
+-- Rollback: supabase/rollback/20261227120000_audit_fixes_down.sql
+--   1. The daily points cap follows the Amman day (it used to reset at midnight UTC, which is 03:00 in Amman).
 --   2. One photo earns points for at most 10 items (the agent also refuses more; this is the database's guard).
---   3. A manual pickup request accepts only this university's sorting stations (no empty or other ids).
+--   3. A manual pickup request accepts only this university's sorting stations (no null ids, no other kinds of place).
 
 set local search_path = public, extensions;
 
@@ -63,7 +64,7 @@ begin
   v_base := case when v_correct and v_photo then v_uni.points_per_item * least(p_quantity, 10) else 0 end;
   if v_verification = 'photo' and v_uni.station_scans_enabled then v_base := floor(v_base / 2.0)::int; end if;
   select coalesce(sum(points), 0) into v_today from public.recycling_events
-   where user_id = p_user and public.amman_date(created_at) = public.amman_date(now());
+   where user_id = p_user and created_at >= (public.amman_date(now())::timestamp at time zone 'Asia/Amman');
   v_points := least(v_base, greatest(v_uni.daily_points_cap - v_today, 0));
 
   insert into public.recycling_events (

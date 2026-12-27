@@ -23,13 +23,15 @@ export const GAME = 'supabase/migrations/20261221120400_game_campaigns.sql';
 export const PILOT = [STATIONS, PROVIDER_ROLE, STAFF, PICKUPS, GAME, 'supabase/migrations/20261221120600_amman_date_search_path.sql',
   'supabase/migrations/20261221120700_review_fixes.sql',
   'supabase/migrations/20261227120000_audit_fixes.sql'];
+export const AUDIT = 'supabase/migrations/20261227120000_audit_fixes.sql';
+export const AUDIT_DOWN = 'supabase/rollback/20261227120000_audit_fixes_down.sql';
 export const SEED = 'supabase/seed/demo_university.sql';
 export const ZUJ_SEED = 'supabase/seed/zuj.sql';
 export const ZUJ_DEMO_SEED = 'supabase/seed/zuj_demo.sql';
 export const ZUJ = '00000000-0000-4000-8000-0000000000a1';
 export const ZUJ_DEMO = '00000000-0000-4000-8000-0000000000d1';
 
-// Applies one seed file (for tests that need the Al-Zaytoonah tenants).
+// Applies one seed file (for tests that need the Al-Zaytoonah tenants); also used for a migration or its rollback.
 export async function runSeed(db, path) {
   await db.exec(await read(path));
 }
@@ -61,7 +63,8 @@ alter default privileges in schema public grant execute on functions to anon, au
 create table public.documents (id bigserial primary key, content text, metadata jsonb, embedding extensions.vector(3));
 `;
 
-export async function freshDb({ seed = true } = {}) {
+// `skip` leaves migrations out, to build the database as it was before them.
+export async function freshDb({ seed = true, skip = [] } = {}) {
   const db = await PGlite.create({ extensions: { vector, pgcrypto } });
   await db.exec(SUPABASE_STUB);
   await db.exec(await read(MIGRATION));
@@ -69,7 +72,7 @@ export async function freshDb({ seed = true } = {}) {
   await db.exec(await read(SNAPSHOT));
   await db.exec(await read(RESOLVE_LOC));
   await db.exec(await read(SNAPSHOT_BINS));
-  for (const m of PILOT) await db.exec(await read(m));
+  for (const m of PILOT) if (!skip.includes(m)) await db.exec(await read(m));
   if (seed) await db.exec(await read(SEED));
   return db;
 }
