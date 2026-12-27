@@ -1,7 +1,7 @@
 // Fixes from the technical audit (migration 20261227120000_audit_fixes.sql).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshDb, asUser, asService, member, staffUser, makeAdmin, one, LOC_ENG, DEMO_UNI } from './helpers.mjs';
+import { freshDb, asUser, asService, member, staffUser, makeAdmin, one, addUniversity, LOC_ENG, DEMO_UNI } from './helpers.mjs';
 
 const U1 = '70000000-0000-4000-8000-000000000001';
 const log = (db, user, qty, hash) => asService(db, (tx) => one(tx,
@@ -49,4 +49,38 @@ test('a manual pickup request accepts only sorting stations of the university', 
   }
   const ok = await asUser(db, ADMIN, (tx) => one(tx, "select request_pickup('plastic', $1::uuid[], null) id", [[LOC_ENG]]));
   assert.ok(ok.id);
+});
+
+test('request_pickup: what each kind of station list does', async () => {
+  const ADMIN = '70000000-0000-4000-8000-0000000000aa';
+  const fresh = async () => {
+    const db = await freshDb();
+    await staffUser(db, ADMIN, 'admin2@demo.jo');
+    await makeAdmin(db, ADMIN, DEMO_UNI);
+    await db.query("insert into providers (university_id, name) values ($1, 'Clean Co')", [DEMO_UNI]);
+    const { loc: other } = await addUniversity(db);
+    const { id: dropOff } = await one(db, "select id from locations where university_id = $1 and kind = 'drop_off' limit 1", [DEMO_UNI]);
+    return { db, other, dropOff };
+  };
+  const ask = (db, ids) => asUser(db, ADMIN, (tx) => one(tx, "select request_pickup('plastic', $1::uuid[], null) id", [ids]));
+  const count = async (db) => (await one(db, 'select count(*)::int n from pickup_requests')).n;
+
+  // NULL: the whole university, every active sorting station.
+  let { db } = await fresh();
+  const all = await ask(db, null);
+  const stored = await one(db, `select cardinality(station_ids) n, (select count(*)::int from locations
+    where university_id = $2 and kind = 'bin_station' and status = 'active') active from pickup_requests where id = $1`, [all.id, DEMO_UNI]);
+  assert.equal(stored.n, stored.active);
+
+  // An empty array is accepted as it is (no stations named); unchanged by this migration.
+  ({ db } = await fresh());
+  const empty = await ask(db, []);
+  assert.equal((await one(db, 'select cardinality(station_ids) n from pickup_requests where id = $1', [empty.id])).n, 0);
+
+  // A NULL element, an unknown id, another university's station, a drop-off point: rejected, nothing written.
+  for (const pick of [() => [LOC_ENG, null], () => ['70000000-0000-4000-8000-0000000000ff'], (x) => [x.other], (x) => [x.dropOff]]) {
+    const ctx = await fresh();
+    await assert.rejects(ask(ctx.db, pick(ctx)), /invalid_location/);
+    assert.equal(await count(ctx.db), 0);
+  }
 });
