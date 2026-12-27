@@ -4,7 +4,8 @@ import remarkGfm from 'remark-gfm';
 import { ArrowUp, Camera, ChevronUp, History, Plus, X } from 'lucide-react';
 import { sendAgentMessage } from '../lib/agent.js';
 import { listConversations, loadMessages } from '../lib/history.js';
-import { prepareImage } from '../lib/image.js';
+import { prepareImage, thumbnail } from '../lib/image.js';
+import { attachPhotos, rememberPhoto } from '../lib/photoMemory.js';
 import ActionCard from './ActionCard.jsx';
 import VoiceButton from './VoiceButton.jsx';
 import { strings } from './strings.js';
@@ -60,7 +61,7 @@ export default function AgentChat({ profile, lang, dir, prompt = '', station = n
   const openChat = async (id) => {
     setShowHistory(false);
     setConversationId(id);
-    setMessages(await loadMessages(id).catch(() => []));
+    setMessages(attachPhotos(id, await loadMessages(id).catch(() => [])));
   };
 
   const newChat = () => {
@@ -79,6 +80,10 @@ export default function AgentChat({ profile, lang, dir, prompt = '', station = n
     try {
       const res = await sendAgentMessage({ message: text.trim(), image, conversationId, lang, stationId: station?.error ? null : station?.location_id ?? null });
       setMessages((m) => [...m, { id: `a${Date.now()}`, role: 'ai', text: res.reply, actions: res.actions }]);
+      // Keep a small copy of the photo in this browser, so the conversation shows it again when reopened.
+      if (preview && res.conversationId) {
+        thumbnail(preview).then((thumb) => rememberPhoto({ conversationId: res.conversationId, text: text.trim(), thumb })).catch(() => {});
+      }
       if (res.actions?.length) onActions?.(res.actions);
       if (res.conversationId && res.conversationId !== conversationId) {
         setConversationId(res.conversationId);

@@ -26,3 +26,19 @@ export async function prepareImage(file, max = 1024, quality = 0.82) {
   const dataUrl = canvas.toDataURL('image/jpeg', quality);
   return { data: dataUrl.split(',')[1], mimeType: 'image/jpeg', preview: dataUrl };
 }
+
+// A small JPEG copy of a photo (longest side 320 px, about 15-30 KB), kept in the browser for the chat history.
+export async function thumbnail(dataUrl, max = 320, quality = 0.7) {
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error('Could not read the image'));
+    i.src = dataUrl;
+  });
+  const { width, height } = fitSize(img.naturalWidth || img.width, img.naturalHeight || img.height, max);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL('image/jpeg', quality);
+}
