@@ -12,6 +12,9 @@ export async function listConversations(client = getSupabase()) {
   return data ?? [];
 }
 
+// What the agent stores for a photo sent without text (supabase/functions/agent/handler.ts).
+const PHOTO_PLACEHOLDERS = ['[صورة]', '[photo]'];
+
 export async function loadMessages(conversationId, client = getSupabase()) {
   const { data, error } = await client
     .from('messages')
@@ -20,10 +23,16 @@ export async function loadMessages(conversationId, client = getSupabase()) {
     .order('id', { ascending: true })
     .limit(200);
   if (error) throw new ApiError(error.message, 400, 'request_failed');
-  return (data ?? []).map((m) => ({
-    id: m.id,
-    role: m.role === 'assistant' ? 'ai' : 'user',
-    text: m.content,
-    actions: Array.isArray(m.actions) ? m.actions : [],
-  }));
+  return (data ?? []).map((m) => {
+    const role = m.role === 'assistant' ? 'ai' : 'user';
+    // Photos are not stored: a photo sent without text is saved as this placeholder and shown as a photo chip.
+    const photo = role === 'user' && PHOTO_PLACEHOLDERS.includes(m.content);
+    return {
+      id: m.id,
+      role,
+      text: photo ? '' : m.content,
+      photo,
+      actions: Array.isArray(m.actions) ? m.actions : [],
+    };
+  });
 }

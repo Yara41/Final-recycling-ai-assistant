@@ -94,6 +94,7 @@
 }
 [dir="rtl"] .user-message-text { border-radius: 18px 18px 18px 4px; }
 .chat-msg-image { max-width: 180px; border-radius: 12px; margin-bottom: 6px; }
+.chat-photo-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; opacity: 0.9; }
 .chat-ai { justify-content: flex-start; }
 .agent-reply { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; }
 .markdown-content { min-width: 0; overflow-wrap: anywhere; font-size: 15px; }

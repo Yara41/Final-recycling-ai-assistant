@@ -31,3 +31,16 @@ test('loadMessages maps rows to chat messages with action cards', async () => {
   assert.equal(msgs[1].actions[0].kind, 'logged');
   assert.deepEqual(c.q.calls.find((x) => x[0] === 'eq'), ['eq', 'conversation_id', 'conv']);
 });
+
+test('a photo-only message from the history is marked as a photo, not shown as the [صورة] placeholder', async () => {
+  const c = fakeClient([
+    { id: 1, role: 'user', content: '[صورة]', actions: [] },
+    { id: 2, role: 'user', content: '[photo]', actions: [] },
+    { id: 3, role: 'user', content: 'رميت [صورة] هنا', actions: [] },
+    { id: 4, role: 'assistant', content: '[صورة]', actions: [] },
+  ]);
+  const msgs = await loadMessages('conv', c);
+  assert.deepEqual(msgs.map((m) => [m.text, Boolean(m.photo)]), [
+    ['', true], ['', true], ['رميت [صورة] هنا', false], ['[صورة]', false],
+  ]);
+});
