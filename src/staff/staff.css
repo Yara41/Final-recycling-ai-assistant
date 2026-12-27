@@ -17,6 +17,7 @@
 :root.dark .staff-error { color: #ffb4a8; }
 .staff-ok { color: var(--leaf); font-weight: 600; }
 :root.dark .staff-ok { color: var(--lime); }
+.staff-demo { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; font-size: 14px; background: color-mix(in srgb, #facc15 26%, var(--card)); border: 1px solid color-mix(in srgb, #ca8a04 40%, transparent); color: var(--ink); }
 .staff-who { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .staff-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ops-tabs { align-self: stretch; overflow-x: auto; }

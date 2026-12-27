@@ -77,7 +77,7 @@ export default function AgentChat({ profile, lang, dir, prompt = '', station = n
     setInput('');
     setBusy(true);
     try {
-      const res = await sendAgentMessage({ message: text.trim(), image, conversationId, lang, stationId: station?.location_id ?? null });
+      const res = await sendAgentMessage({ message: text.trim(), image, conversationId, lang, stationId: station?.error ? null : station?.location_id ?? null });
       setMessages((m) => [...m, { id: `a${Date.now()}`, role: 'ai', text: res.reply, actions: res.actions }]);
       if (res.actions?.length) onActions?.(res.actions);
       if (res.conversationId && res.conversationId !== conversationId) {
@@ -159,7 +159,12 @@ export default function AgentChat({ profile, lang, dir, prompt = '', station = n
           <button type="button" className="icon-btn" onClick={newChat} aria-label={s.newChat}><Plus size={17} /></button>
         </div>
 
-        {station && <p className="station-chip" role="status">{s.atStation(station.name)}</p>}
+        {station?.error && <p className="station-chip error" role="alert">{s.scanFailed}</p>}
+        {station && !station.error && (
+          <p className="station-chip" role="status">
+            {s.atStation(station.name)}{station.status === 'proposed' && <span className="station-note"> · {s.stationProposed}</span>}
+          </p>
+        )}
         <div className="sheet-body" ref={boxRef}>
           {empty ? (
             <div className="sheet-welcome">

@@ -155,3 +155,10 @@ Deno.test("the prompt tells the agent to find sorting stations with find_drop_of
   const p = buildSystemPrompt(ctx());
   assert.match(p, /where a sorting station is.*find_drop_off.*floor/is);
 });
+
+Deno.test("the prompt walks one recycling action step by step and explains uncounted photos", () => {
+  const p = buildSystemPrompt(ctx());
+  assert.match(p, /identify the item.*which bin and why.*station.*log_recycling/s);
+  assert.match(p, /too_many_for_one_photo/);
+  assert.match(p, /get_my_impact/);
+});

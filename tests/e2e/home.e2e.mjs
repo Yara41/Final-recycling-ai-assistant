@@ -67,7 +67,7 @@ test('a station card shows its bins and sends the agent a question about it', as
   await card.getByRole('heading', { name: 'الكافتيريا' }).waitFor();
   assert.equal(await card.locator('.home3d-bins li').count(), 4);
   assert.match(await card.textContent(), /الورق والكرتون.*البلاستيك.*المعادن.*النفايات العامة/s);
-  const tour = await card.getByRole('link', { name: 'افتح الجولة الافتراضية' }).getAttribute('href');
+  const tour = await card.getByRole('link', { name: 'الجولة الافتراضية للكلية' }).getAttribute('href');
   assert.match(tour, /^https:\/\/my\.matterport\.com\/show\/\?m=AbQNVxxUzHQ/);
   assert.match(tour, /ss=7/);
   await card.getByRole('button', { name: 'اسأل الوكيل عن هذه المحطة' }).click();

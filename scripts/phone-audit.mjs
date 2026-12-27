@@ -20,8 +20,8 @@ try {
     const { page, context } = await openApp(browser, { profile: profile(), agent, impact: { points: 120 } }, opts);
     await page.locator('.faculty-model canvas').waitFor({ timeout: 60000 });
     for (const [s, step] of [[0, null], [1, 'open'], [2, 'card']]) {
-      if (step === 'open') await page.getByRole('button', { name: 'داخل الطوابق' }).click();
-      if (step === 'card') await page.locator('.home3d-station').first().click();
+      if (step === 'open') await page.locator('.home3d-views').getByRole('button', { name: 'الطابق الأرضي' }).click();
+      if (step === 'card') await page.locator('.home3d-stations button').first().click();
       await page.waitForTimeout(2200);
       const m = await page.evaluate(() => {
         const r = (el) => { if (!el || getComputedStyle(el).display === 'none') return null; const b = el.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom), l: Math.round(b.left), r: Math.round(b.right) }; };
@@ -35,8 +35,8 @@ try {
       await page.screenshot({ path: join(out, `${name}-home${s}.png`) });
     }
     await page.goto(page.url());
-    await page.getByRole('button', { name: 'الوكيل', exact: true }).click();
-    await page.locator('.campus-agent .scene-wrap[data-ready="true"]').waitFor({ timeout: 120000 });
+    await page.locator('.topbar nav').getByRole('button', { name: 'الوكيل', exact: true }).click();
+    await page.locator('.agent-faculty canvas').waitFor({ timeout: 120000 });
     await page.waitForTimeout(1000);
     await page.screenshot({ path: join(out, `${name}-agent.png`) });
     await page.getByRole('navigation').getByRole('button', { name: 'لعبة الفرز' }).click();

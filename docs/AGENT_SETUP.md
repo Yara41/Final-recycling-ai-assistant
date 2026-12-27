@@ -60,6 +60,7 @@ where table_schema = 'public' and table_name = 'documents';
 12. `supabase/migrations/20261221120500_operations_cron.sql` (تشغيل وكيل العمليات كل ساعة؛ بعد نشر دالة `operations`)
 13. `supabase/migrations/20261221120600_amman_date_search_path.sql` (إصلاح أمني صغير)
 14. `supabase/migrations/20261221120700_review_fixes.sql` (إصلاحات المراجعة النهائية: إخفاء رموز المحطات، وفصل حساب الشركة عن بيانات الجامعة، وإعادة طلب الاستلام الفائت، والتحقق من إجابات اللعبة على الخادم)
+15. `supabase/migrations/20261227120000_audit_fixes.sql` (إصلاحات التدقيق الفني: الحد اليومي للنقاط بتوقيت عمّان، وعشرة أغراض على الأكثر لكل صورة، وقبول محطات الفرز وحدها في طلب الاستلام اليدوي)
 15. `supabase/seed/zuj.sql` (جامعة الزيتونة الحقيقية: ست محطات مقترحة، غير مفعّلة بعد)
 16. `supabase/seed/zuj_demo.sql` (نسخة العرض من جامعة الزيتونة، ببيانات خمسة أسابيع)
 

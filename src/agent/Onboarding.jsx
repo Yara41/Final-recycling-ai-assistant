@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Building2, GraduationCap, Briefcase, Presentatio
 import { createProfile, getProfile, listUniversities, redeemInvite, signInStaff } from '../lib/session.js';
 import { strings } from './strings.js';
 import { ZUJ_FACULTIES } from '../pages/faculties.js';
+import { orderUniversities } from './universities.js';
 
 const ROLES = [
   { id: 'student', Icon: GraduationCap },
@@ -28,7 +29,7 @@ export default function Onboarding({ lang, onDone }) {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    listUniversities().then(setUnis).catch(() => setError(s.genericError));
+    listUniversities().then((list) => setUnis(orderUniversities(list))).catch(() => setError(s.genericError));
   }, [s.genericError]);
 
   const run = async (fn) => {
@@ -77,9 +78,11 @@ export default function Onboarding({ lang, onDone }) {
               {(unis ?? []).map((u) => (
                 <button key={u.id} type="button" className="choice" onClick={() => setUni(u)}>
                   <Building2 size={18} /> {u.name}
+                  {u.public_demo && <span className="choice-tag">{s.demoTag}</span>}
                 </button>
               ))}
             </div>
+            {(unis ?? []).some((u) => u.public_demo) && <p className="onboarding-muted">{s.demoNote}</p>}
             <button type="button" className="onboarding-link" onClick={() => setMode('staff')}><ShieldCheck size={15} /> {s.staffLink}</button>
           </>
         )}

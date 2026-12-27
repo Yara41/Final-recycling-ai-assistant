@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MATTERPORT_BASE, tourUrl, rememberScan, takePendingScan, scanTokenFrom } from '../stations.js';
+import { MATTERPORT_BASE, SITE_URL, stationLink, tourUrl, rememberScan, takePendingScan, scanTokenFrom } from '../stations.js';
 import { whatsappLink } from '../operations.js';
 
 test('tourUrl keeps ss and sr parameters and falls back to the model start', () => {
@@ -40,4 +40,11 @@ test('scanTokenFrom reads ?s= and rejects odd tokens', () => {
   assert.equal(scanTokenFrom('?s=a1b2c3d4e5f6a1b2c3d4e5f6&lang=en'), 'a1b2c3d4e5f6a1b2c3d4e5f6');
   assert.equal(scanTokenFrom('?s=<script>'), null);
   assert.equal(scanTokenFrom(''), null);
+});
+
+test('a station link always points at the live site and works for QR codes and NFC tags alike', () => {
+  assert.equal(stationLink('zujdemo-entrance'), `${SITE_URL}/?s=zujdemo-entrance`);
+  const nfc = stationLink('zujdemo-entrance', 'nfc');
+  assert.equal(new URL(nfc).searchParams.get('via'), 'nfc');
+  assert.equal(scanTokenFrom(new URL(nfc).search), 'zujdemo-entrance', 'the tag opens the same station');
 });

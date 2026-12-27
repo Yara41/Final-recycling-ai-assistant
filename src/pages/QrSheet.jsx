@@ -1,7 +1,7 @@
 import React from 'react';
 import qrcode from 'qrcode-generator';
 import { ArrowLeft, ArrowRight, Printer } from 'lucide-react';
-import { stationQrTokens } from '../lib/stations.js';
+import { stationLink, stationQrTokens } from '../lib/stations.js';
 import { facultyText } from './facultyText.js';
 import './faculty.css';
 
@@ -37,8 +37,9 @@ export default function QrSheet({ lang, universityId, onBack }) {
           <h2>{s.name}</h2>
           {s.floor && <p className="qr-floor">{s.floor}</p>}
           {/* qrcode-generator builds the SVG from the URL only; no user HTML goes into it. */}
-          <div className="qr-code" dangerouslySetInnerHTML={{ __html: qrSvg(`${window.location.origin}/?s=${s.qr_token}`) }} />
+          <div className="qr-code" dangerouslySetInnerHTML={{ __html: qrSvg(stationLink(s.qr_token)) }} />
           <p className="qr-scan">{t.scanHere}</p>
+          <p className="qr-nfc" dir="ltr">{t.nfcLink}: {stationLink(s.qr_token, 'nfc')}</p>
           <ul className="qr-bins">{t.binLines.map((line) => <li key={line}>{line}</li>)}</ul>
           <p className="qr-brand">EcoWasteAI</p>
         </section>

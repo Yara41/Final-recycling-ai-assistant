@@ -24,6 +24,7 @@ test('staff signs in with an email code and lands in operations', async () => {
   const { page, state, context } = await openApp(browser, staffBackend('admin'), { lang: 'ar', query: '?staff' });
   await signIn(page);
   await page.getByRole('heading', { name: 'إدارة الاستلام والمتابعة' }).waitFor();
+  await page.getByRole('note').getByText(/بيانات تجريبية/).waitFor();
   assert.equal(state.otp, 'owner@zuj.jo');
   assert.ok(state.rpc.some(([fn]) => fn === 'redeem_staff_invite'));
   await page.getByText('حاوية الورق ممتلئة عند المدخل الرئيسي.').waitFor();

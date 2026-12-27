@@ -33,6 +33,8 @@ export type ToolContext = {
   image?: { data: string; mimeType: string };
   /** The sorting station whose QR code the user scanned before opening the agent. */
   station?: { id: string; name: string };
+  /** What the vision model saw in this turn's photo (set by classify_item), so logging can rely on it. */
+  photoCheck?: { is_waste: boolean; category: string; confidence: number; item: string };
 };
 
 export type ActionCard = {

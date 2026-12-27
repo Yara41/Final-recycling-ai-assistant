@@ -48,6 +48,7 @@ Write "item" and "tip" in ${language}. If the photo is unclear, set a low confid
       const base = normalize(raw, ctx.lang);
       const suggested = ctx.university.bins.some((b) => b.id === raw.bin) ? String(raw.bin) : binsFor(ctx, base.category)[0]?.id ?? "general";
       const data = { ...base, bin: suggested };
+      ctx.photoCheck = { is_waste: base.is_waste, category: base.category, confidence: base.confidence, item: base.item };
       return {
         ok: true,
         data,

@@ -33,7 +33,6 @@
 .topbar nav button { white-space: nowrap; }
 @media (max-width: 520px) {
   .topbar { gap: 6px; }
-  .topbar nav .nav-home { display: none; }
   .lang { padding: 7px 10px; }
   .lang .long, .topbar nav .long { display: none; }
   .lang .short, .topbar nav .short { display: inline; }
@@ -47,5 +46,9 @@
   .clock-btn { padding: 6px 8px; }
   .logo-eco { font-size: 20px; }
   .logo-rest { font-size: 15px; }
+}
+/* The smallest phones keep all three tabs: the logo shrinks to its "Eco" mark. */
+@media (max-width: 359px) {
+  .logo-rest { display: none; }
 }
 :root.dark .topbar nav button.active { background: var(--lime); color: #10200a; }

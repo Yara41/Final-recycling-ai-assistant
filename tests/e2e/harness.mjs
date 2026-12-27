@@ -73,7 +73,7 @@ export const STATIONS = [
 export function staffProfile(role = 'admin') {
   return {
     role, university_id: ZUJ_DEMO, provider_id: role === 'provider' ? 'prov-1' : null,
-    universities: { id: ZUJ_DEMO, name: 'جامعة الزيتونة – نسخة العرض' }, providers: role === 'provider' ? { name: 'شركة النظافة (تجريبية)' } : null,
+    universities: { id: ZUJ_DEMO, name: 'جامعة الزيتونة – نسخة العرض', public_demo: true }, providers: role === 'provider' ? { name: 'شركة النظافة (تجريبية)' } : null,
   };
 }
 
@@ -140,6 +140,8 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
       if (fn === 'station_accumulation') return json(route, backend.accumulation ?? [{ location_id: STATIONS[0].id, material: 'paper', est_kg: 12.5 }]);
       if (fn === 'record_station_scan') {
         if (!state.profile) return json(route, { message: 'no_profile' }, 400);
+        state.scanToken = body.p_token;
+        if (backend.scanError) return json(route, { message: 'invalid_station' }, 400);
         const st = (backend.stations ?? STATIONS)[0];
         return json(route, { location_id: st.id, name: st.name, floor: st.floor, status: st.status, university_id: UNI.id });
       }
@@ -170,7 +172,7 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
       return json(route, {});
     }
     if (url.includes('/profiles')) return json(route, state.profile ? [state.profile] : []);
-    if (url.includes('/universities')) return json(route, [UNI]);
+    if (url.includes('/universities')) return json(route, backend.universities ?? [UNI]);
     if (url.includes('/conversations')) return json(route, []);
     if (url.includes('/messages')) return json(route, []);
     if (url.includes('/my_impact')) return json(route, [backend.impact ?? { items: 0, est_kg: 0, est_co2e_kg: 0, points: 0, correct_pct: 0, streak_days: 0 }]);

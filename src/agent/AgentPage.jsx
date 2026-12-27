@@ -48,7 +48,8 @@ export default function AgentPage({ lang, dir, prompt = '' }) {
     const token = takePendingScan();
     if (!token) return undefined;
     let alive = true;
-    recordScan(token).then((st) => { if (alive && st) setStation(st); }).catch(() => {});
+    // A failed scan is shown (an old or damaged code), instead of silently giving no station.
+    recordScan(token).then((st) => { if (alive && st) setStation(st); }).catch(() => { if (alive) setStation({ error: true }); });
     return () => { alive = false; };
   }, [ready]);
   useEffect(() => {

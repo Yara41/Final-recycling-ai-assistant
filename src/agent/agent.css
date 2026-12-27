@@ -197,6 +197,7 @@
 .onboarding-sub, .onboarding-muted { color: var(--muted); text-align: center; }
 .choice-list, .choice-row { display: flex; flex-direction: column; gap: 8px; }
 .choice-row { flex-direction: row; flex-wrap: wrap; }
+.choice-list .choice { flex: 0 0 auto; }
 .choice {
   display: flex; align-items: center; gap: 10px; flex: 1 1 140px;
   padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--paper);
@@ -204,6 +205,7 @@
 }
 .choice:hover { border-color: var(--leaf); }
 .choice.selected { border-color: var(--leaf); background: var(--sky); font-weight: 600; }
+.choice-tag { margin-inline-start: auto; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, #facc15 32%, transparent); color: var(--ink); white-space: nowrap; }
 .onboarding-input {
   padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line);
   font: inherit; font-size: 16px; background: var(--paper); color: var(--ink);
@@ -263,3 +265,6 @@
 
 /* The station whose QR code was scanned. */
 .station-chip { margin: 0 16px 4px; align-self: flex-start; padding: 4px 12px; border-radius: 999px; font-size: 13px; background: color-mix(in srgb, var(--lime) 55%, transparent); color: #10200a; overflow-wrap: anywhere; }
+
+.station-chip.error { background: color-mix(in srgb, #ef4444 16%, var(--card)); color: var(--ink); }
+.station-note { font-weight: 400; }

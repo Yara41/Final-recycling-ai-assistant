@@ -55,6 +55,7 @@ export default function StaffApp({ lang }) {
             <span>{state.profile.providers?.name ?? state.profile.universities?.name} · {state.email}</span>
             <button type="button" className="btn btn-ghost" onClick={out}><LogOut size={16} aria-hidden="true" /> {t.signOut}</button>
           </div>
+          {state.profile.universities?.public_demo && <p className="staff-demo" role="note">{t.demoData}</p>}
           {state.view === 'ops' ? <Operations lang={lang} profile={state.profile} /> : <ProviderPortal lang={lang} />}
         </>
       )}

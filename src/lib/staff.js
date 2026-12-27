@@ -60,6 +60,6 @@ export async function addProvider({ name, email = null, whatsapp = null }, clien
 export async function getStaffProfile(client = getSupabase()) {
   return check(await client
     .from('profiles')
-    .select('role,university_id,provider_id,universities(id,name),providers(name)')
+    .select('role,university_id,provider_id,universities(id,name,public_demo),providers(name)')
     .maybeSingle()) ?? null;
 }

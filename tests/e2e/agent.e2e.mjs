@@ -258,3 +258,47 @@ test('a quick second reply does not leave the report tag stuck', async () => {
   await page.locator('.model-badge.warn').waitFor({ state: 'detached', timeout: 12000 });
   await context.close();
 });
+
+test('a station QR code opens the agent at that station, and the agent gets the station', async () => {
+  const { page, state, context } = await openApp(browser, { profile: profile(), agent: () => [200, { reply: 'تمام.', conversationId: 'c1', actions: [] }] }, { lang: 'ar', query: '?s=zujdemo-entrance' });
+  await page.getByText('أنت عند محطة: المدخل الرئيسي').waitFor();
+  assert.equal(state.scanToken, 'zujdemo-entrance');
+  assert.ok(!new URL(page.url()).searchParams.has('s'), 'the code is removed from the address bar');
+  await page.getByPlaceholder(/رسالتك/).fill('أين أضع العبوة؟');
+  await page.getByRole('button', { name: 'إرسال', exact: true }).click();
+  await page.getByText('تمام.').waitFor();
+  assert.equal(state.agentCalls.at(-1).stationId, '00000000-0000-4000-8000-0000000d0101');
+  await context.close();
+});
+
+test('a proposed station says it gives no full points yet', async () => {
+  const proposed = [{ id: '00000000-0000-4000-8000-0000000d0103', name: 'مختبرات الحاسوب', floor: 'الطابق الأول', status: 'proposed', materials: ['paper'] }];
+  const { page, context } = await openApp(browser, { profile: profile(), stations: proposed }, { lang: 'ar', query: '?s=zujdemo-labs' });
+  await page.getByText(/موقع مقترح لم تُوضع فيه الحاويات بعد/).waitFor();
+  await context.close();
+});
+
+test('an unknown station code is reported instead of failing silently', async () => {
+  const { page, state, context } = await openApp(browser, { profile: profile(), scanError: true, agent: () => [200, { reply: 'تمام.', conversationId: 'c1', actions: [] }] }, { lang: 'ar', query: '?s=old-code-123' });
+  await page.getByRole('alert').getByText(/لم نتعرّف على رمز المحطة/).waitFor();
+  await page.getByPlaceholder(/رسالتك/).fill('مرحبا');
+  await page.getByRole('button', { name: 'إرسال', exact: true }).click();
+  await page.getByText('تمام.').waitFor();
+  assert.equal(state.agentCalls.at(-1).stationId ?? null, null, 'no station is sent after a failed scan');
+  await context.close();
+});
+
+test('joining lists the real university first, marks the demo copy and hides the old demo', async () => {
+  const universities = [
+    { id: '00000000-0000-4000-8000-000000000001', name: 'EcoWaste Demo University', public_demo: true },
+    { id: '00000000-0000-4000-8000-0000000000d1', name: 'جامعة الزيتونة – نسخة العرض', public_demo: true },
+    { id: '00000000-0000-4000-8000-0000000000a1', name: 'جامعة الزيتونة الأردنية', public_demo: false },
+  ];
+  const { page, context } = await openApp(browser, { profile: null, universities }, { lang: 'ar' });
+  await page.locator('.topbar nav').getByRole('button', { name: 'الوكيل', exact: true }).click();
+  const list = page.locator('.choice-list .choice');
+  await list.first().waitFor();
+  assert.deepEqual(await list.allInnerTexts(), ['جامعة الزيتونة الأردنية', 'جامعة الزيتونة – نسخة العرض\nنسخة تجريبية']);
+  await page.getByText(/النسخة التجريبية للعرض والتجربة فقط/).waitFor();
+  await context.close();
+});

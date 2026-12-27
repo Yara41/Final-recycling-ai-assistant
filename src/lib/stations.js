@@ -5,6 +5,18 @@ import { getSupabase } from './supabase.js';
 export const MATTERPORT_MODEL = 'AbQNVxxUzHQ';
 export const MATTERPORT_BASE = `https://my.matterport.com/show/?m=${MATTERPORT_MODEL}&play=1`;
 export const PENDING_SCAN_KEY = 'eco_pending_scan';
+// The public address printed on station QR codes and written to NFC tags: always the production site,
+// so a sheet printed from a preview link or a laptop still opens the live platform.
+export const SITE_URL = 'https://recycling-ai-assistant2026.netlify.app';
+
+// The link of one station. The same link works as a QR code and as an NFC tag (an NDEF URL record);
+// `via` only says how the visitor arrived and never changes the station.
+export function stationLink(token, via = 'qr') {
+  const u = new URL(SITE_URL);
+  u.searchParams.set('s', String(token));
+  if (via !== 'qr') u.searchParams.set('via', via);
+  return u.toString();
+}
 const SCAN_WINDOW_MS = 15 * 60_000;
 const KEEP = ['ss', 'sr', 'start'];
 

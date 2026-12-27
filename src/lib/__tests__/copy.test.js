@@ -6,6 +6,8 @@ import { TEXT } from '../../campus/text.js';
 import { FACULTY_TEXT } from '../../pages/facultyText.js';
 import { ZUJ_FACULTIES } from '../../pages/faculties.js';
 import { STAFF_TEXT } from '../../staff/staffText.js';
+import { BANK } from '../../pages/game/items.js';
+import { FALLBACK_STATIONS, ROOMS } from '../../model/stationsLayout.js';
 
 // Every Arabic string the site shows must be Modern Standard Arabic (the site is a competition entry).
 const DIALECT = ['وين', 'شو', 'هلق', 'هلأ', 'بدك', 'بدي', 'مليانة', 'مليان', 'كتير', 'هيك', 'لسا', 'منيح', 'هالحاوية', 'لحد', 'رميت'];
@@ -39,7 +41,9 @@ test('the guard catches dialect', () => {
 });
 
 test('no dialect in any Arabic copy', () => {
-  const all = [...strs(copy('ar')), ...strs(strings('ar')), ...strs(TEXT.ar), ...strs(FACULTY_TEXT.ar), ...strs(STAFF_TEXT.ar), ...ZUJ_FACULTIES.map((f) => f.ar)];
+  const all = [...strs(copy('ar')), ...strs(strings('ar')), ...strs(TEXT.ar), ...strs(FACULTY_TEXT.ar), ...strs(STAFF_TEXT.ar), ...ZUJ_FACULTIES.map((f) => f.ar),
+    ...BANK.flatMap((i) => [i.name.ar, i.rule.ar]), ...FALLBACK_STATIONS.map((x) => x.name),
+    ...Object.values(ROOMS).flat().map((r) => r.name.ar)];
   assert.ok(all.length > 50, 'copy was collected');
   const bad = all.map((t) => [t, problems(t)]).filter(([, p]) => p.length);
   assert.deepEqual(bad, []);
