@@ -173,8 +173,8 @@ export async function openApp(browser, backend, { speech = true, lang = 'en', re
     }
     if (url.includes('/profiles')) return json(route, state.profile ? [state.profile] : []);
     if (url.includes('/universities')) return json(route, backend.universities ?? [UNI]);
-    if (url.includes('/conversations')) return json(route, []);
-    if (url.includes('/messages')) return json(route, []);
+    if (url.includes('/conversations')) return json(route, backend.conversations ?? []);
+    if (url.includes('/messages')) return json(route, backend.messages ?? []);
     if (url.includes('/my_impact')) return json(route, [backend.impact ?? { items: 0, est_kg: 0, est_co2e_kg: 0, points: 0, correct_pct: 0, streak_days: 0 }]);
     if (url.includes('/insights')) return json(route, backend.insights ?? []);
     if (url.includes('/bin_reports')) return json(route, backend.reports ?? []);

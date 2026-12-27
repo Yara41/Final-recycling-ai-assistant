@@ -302,3 +302,21 @@ test('joining lists the real university first, marks the demo copy and hides the
   await page.getByText(/النسخة التجريبية للعرض والتجربة فقط/).waitFor();
   await context.close();
 });
+
+test('a photo in a reopened conversation shows as a photo chip, not [صورة]', async () => {
+  const { page, context } = await openApp(browser, {
+    profile: profile(),
+    conversations: [{ id: 'c9', title: 'غلاف شوكولاتة', updated_at: '2026-12-27T10:00:00Z' }],
+    messages: [
+      { id: 1, role: 'user', content: '[صورة]', actions: [] },
+      { id: 2, role: 'assistant', content: 'هذا غلاف شوكولاتة.', actions: [] },
+    ],
+  }, { lang: 'ar' });
+  await page.locator('.topbar nav').getByRole('button', { name: 'الوكيل', exact: true }).click();
+  await page.getByRole('button', { name: 'المحادثات', exact: true }).click();
+  await page.getByRole('button', { name: /غلاف شوكولاتة/ }).click();
+  await page.getByText('هذا غلاف شوكولاتة.').waitFor();
+  await page.locator('.chat-photo-chip').getByText('صورة مرسلة').waitFor();
+  assert.equal(await page.getByText('[صورة]').count(), 0);
+  await context.close();
+});

@@ -197,6 +197,7 @@ export default function AgentChat({ profile, lang, dir, prompt = '', station = n
                   ) : (
                     <div className="user-message-text">
                       {m.image && <img src={m.image} alt="" className="chat-msg-image" />}
+                      {m.photo && !m.image && <span className="chat-photo-chip"><Camera size={15} aria-hidden="true" /> {s.photoSent}</span>}
                       {m.text}
                     </div>
                   )}
